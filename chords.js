@@ -163,12 +163,33 @@
       for (let k = 0; k < 12; k++) { const c1 = corr(kc, KMAJ, k), c2 = corr(kc, KMIN, k); if (c1 > best) { best = c1; bk = k; bm = false; } if (c2 > best) { best = c2; bk = k; bm = true; } }
       inKey = diatonic(bk, bm);
     }
+    // אקורדים ידועים של השיר (למשל מדף אקורדים): בונוס גדול להם, אחרי שמוצאים את ההזזה (קאפו/סולם) שמתאימה להקלטה
+    let refSet = null, refShift = 0;
+    if (opts.ref && opts.ref.length) {
+      const ids = [];
+      for (const c of opts.ref) {
+        let t = c.type | 0; if (simple && t >= 2) t -= 2;
+        ids.push([c.root, t]);
+      }
+      const scs = []; const stepT = Math.max(1, Math.floor(T / 400));
+      for (let t = 0; t < T; t += stepT) scs.push(scoreFrame(fr[t]));
+      let bestS = -1e18;
+      for (let k = 0; k < 12; k++) {
+        let tot = 0;
+        for (const sc of scs) { let m = -9; for (const [r, ty] of ids) { const v = sc[ty * 12 + (r + k) % 12]; if (v > m) m = v; } tot += m; }
+        if (tot > bestS + 1e-9) { bestS = tot; refShift = k; }
+      }
+      refSet = new Set(ids.map(([r, ty]) => ty * 12 + (r + refShift) % 12));
+      inKey = null;
+    }
+    const rb = opts.refBonus != null ? opts.refBonus : 0.1;
     const back = new Int16Array(T * S);
     let prev = new Float64Array(S), cur = new Float64Array(S);
     const em = new Float64Array(S);
     for (let t = 0; t < T; t++) {
       const sc = scoreFrame(fr[t]);
       if (inKey) for (let j = 0; j < NC; j++) if (inKey.has(j)) sc[j] += kb;
+      if (refSet) for (const j of refSet) sc[j] += rb;
       const loud = frames[t].e / ref;
       for (let j = 0; j < NC; j++) em[j] = allowed[j] ? beta * sc[j] : -1e9;
       em[NC] = beta * (loud < 0.06 ? 1.2 : loud < 0.15 ? 0.7 : 0.3);
@@ -194,7 +215,7 @@
     // האמצע של החלון הוא הזמן האמיתי
     const shift = N / 2 / SR - hop / 2;
     segs.forEach(s => { s.start = Math.max(0, s.start + shift); s.end += shift; });
-    return { segments: segs.map(s => ({ start: s.start, end: s.end, root: s.id === NC ? -1 : CHORDS[s.id].root, type: s.id === NC ? -1 : CHORDS[s.id].type })), path, hop };
+    return { segments: segs.map(s => ({ start: s.start, end: s.end, root: s.id === NC ? -1 : CHORDS[s.id].root, type: s.id === NC ? -1 : CHORDS[s.id].type })), path, hop, refShift: refSet ? refShift : null };
   }
 
   // מצב חי: מקבל חלון של N דגימות ב-SR ומחזיר ניקודים
@@ -274,6 +295,21 @@
     return NAMES[r] + TYPES[type].s;
   }
 
-  const api = { SR, N, HOP, NAMES, TYPES, CHORDS, analyze, analyzeAsync, decode, liveScores, LiveTracker, chordName, frameFeatures, scoreFrame };
+  // קורא רשימת אקורדים שהודבקה (Am F C G7 ...) ומחזיר שורש וסוג
+  function parseChords(text) {
+    const out = [], seen = new Set(), FL = { 'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11, 'H': 11 };
+    const re = /(^|[^A-Za-z#])([A-H])([#b]?)((?:maj|min|m|dim|aug|sus|add)?\d{0,2}(?:sus\d|add\d+)?)(?:\/[A-H][#b]?)?(?![A-Za-z])/g;
+    let m;
+    while ((m = re.exec(String(text || '')))) {
+      let r = FL[m[2]]; if (m[3] === '#') r = (r + 1) % 12; else if (m[3] === 'b') r = (r + 11) % 12;
+      const q = m[4];
+      let t;
+      if (/^maj/.test(q)) t = 0; else if (/^(m|min)(?!aj)/.test(q)) t = /7/.test(q) ? 3 : 1;
+      else if (/^dim/.test(q)) t = 1; else t = /^7|^9|^11|^13/.test(q) ? 2 : 0;
+      const k = t * 12 + r; if (seen.has(k)) continue; seen.add(k); out.push({ root: r, type: t, name: NAMES[r] + TYPES[t].s });
+    }
+    return out;
+  }
+  const api = { parseChords, SR, N, HOP, NAMES, TYPES, CHORDS, analyze, analyzeAsync, decode, liveScores, LiveTracker, chordName, frameFeatures, scoreFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Chords = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -70,6 +70,12 @@ label.ck input{width:22px;height:22px;accent-color:var(--field)}
 .chip.on small{color:#fff}
 .sheet{background:var(--soft);border-radius:14px;padding:14px;font:600 19px/1.9 Rubik,sans-serif;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.refin{box-sizing:border-box;width:100%;margin-top:10px;font:600 18px Assistant,sans-serif;min-height:58px;border-radius:14px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);padding:10px 12px;direction:ltr;text-align:left;resize:vertical}
+.refbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.refbtns .go{background:var(--field);color:var(--on);border-color:transparent}
+.refmsg{margin:10px 0 0;color:var(--mute);font-size:15px}
+.refmsg b{color:var(--ink)}
+.refmsg button{display:inline-flex;min-height:40px;margin-top:8px;font-size:15px}
 .row h2{margin:0}
 .row button{min-height:42px;font-size:15px}
 .status{min-height:1.5em;color:var(--mute);margin-top:10px}
@@ -351,6 +357,11 @@ label.setrow{position:relative}
     <label class="setrow ck"><span class="setlbl">רק מז׳ור ומינור</span><input type="checkbox" id="simple" checked><i class="sw" aria-hidden="true"></i></label>
   </div>
 
+  <section class="card" id="refSec"><h2>אקורדים מדף השיר<span class="sub">לא חובה. מעתיקים את האקורדים מ־Tab4u ומדביקים כאן, והזיהוי מתדייק לפיהם</span></h2>
+    <textarea class="refin" id="refIn" rows="2" placeholder="Am F C G" aria-label="אקורדים מדף השיר" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="refbtns"><button type="button" id="refPaste">הדבקה</button><button type="button" class="go" id="refApply">דיוק</button><button type="button" id="refClear">ניקוי</button></div>
+    <p class="refmsg" id="refMsg"></p>
+  </section>
   <section class="card" id="stripSec" hidden><h2>כל האקורדים</h2><div class="strip" id="strip"></div></section>
   <section class="card" id="fingSec" hidden><h2>אצבוע לאקורדים<span class="sub">לחיצה על אקורד מגדילה אותו</span></h2><div class="fings" id="fings"></div></section>
   <section class="card" id="sheetSec" hidden><div class="row"><h2>דף אקורדים</h2><button id="copy">העתקה</button></div><pre class="sheet" id="sheet" style="margin-top:10px"></pre></section>
@@ -484,8 +495,8 @@ label.setrow{position:relative}
       const off = new OfflineAudioContext(1, len, Chords.SR);
       const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
       const mono = (await off.startRendering()).getChannelData(0);
-      const res = await Chords.analyzeAsync(mono, { simple: st.simple }, p => { status('מנתח את השיר… ' + Math.round(p * 100) + '%'); $('prog').style.width = (p * 100) + '%'; });
-      frames = res.frames; segs = tidy(res.segments);
+      const res = await Chords.analyzeAsync(mono, { simple: st.simple, ref: st.ref }, p => { status('מנתח את השיר… ' + Math.round(p * 100) + '%'); $('prog').style.width = (p * 100) + '%'; });
+      frames = res.frames; segs = tidy(res.segments); refNote(res);
       renderLists();
       const pl = $('player');
       if (pl.src) URL.revokeObjectURL(pl.src);
@@ -543,9 +554,42 @@ label.setrow{position:relative}
   $('down').addEventListener('click', () => { st.tr = Math.max(-11, st.tr - 1); refresh(); });
   $('simple').addEventListener('change', e => {
     st.simple = e.target.checked;
-    if (frames && !liveOn) { segs = tidy(Chords.decode(frames, { simple: st.simple }).segments); }
+    if (frames && !liveOn) { const r = Chords.decode(frames, { simple: st.simple, ref: st.ref }); segs = tidy(r.segments); refNote(r); }
     refresh();
   });
+  // אקורדים מדף השיר: מדייקים את הזיהוי לפי האקורדים שמופיעים בשיר
+  st.ref = null;
+  function refNote(r) {
+    const m = $('refMsg');
+    if (!st.ref) { m.textContent = ''; return; }
+    let h = 'מדייק לפי ' + st.ref.length + ' אקורדים: <b dir="ltr">' + st.ref.map(c => esc(c.name)).join(' ') + '</b>';
+    const k = r && r.refShift;
+    if (k) {
+      const up = k <= 6 ? k : k - 12;
+      h += '<br>ההקלטה ' + (up > 0 ? 'גבוהה' : 'נמוכה') + ' מהדף ב־' + Math.abs(up) + ' חצאי טונים (כנראה קאפו או סולם אחר).' +
+        '<br><button type="button" id="refAsPage">הצגה כמו בדף</button>';
+      st.refUp = up;
+    }
+    m.innerHTML = h;
+  }
+  function redecode() {
+    if (!frames || liveOn) return;
+    const r = Chords.decode(frames, { simple: st.simple, ref: st.ref }); segs = tidy(r.segments); refNote(r);
+    lastI = -2; renderLists(); show($('player').currentTime || 0);
+  }
+  function applyRef() {
+    const list = Chords.parseChords($('refIn').value);
+    if (!list.length) { st.ref = null; $('refMsg').textContent = $('refIn').value.trim() ? 'לא מצאתי אקורדים בטקסט. כתוב אותם כמו Am F C G.' : ''; redecode(); return; }
+    st.ref = list; refNote(null);
+    if (frames) redecode(); else $('refMsg').innerHTML += '<br>הדיוק יופעל על השיר שתבחר או תקליט.';
+  }
+  $('refApply').addEventListener('click', applyRef);
+  $('refClear').addEventListener('click', () => { $('refIn').value = ''; st.ref = null; $('refMsg').textContent = ''; redecode(); });
+  $('refPaste').addEventListener('click', async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { $('refIn').value = t; applyRef(); } }
+    catch (e) { $('refIn').focus(); $('refMsg').textContent = 'לחץ לחיצה ארוכה על התיבה ובחר הדבקה.'; }
+  });
+  $('refMsg').addEventListener('click', e => { if (e.target.id === 'refAsPage') { st.tr = -st.refUp; refresh(); } });
   $('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('sheet').textContent); $('copy').textContent = 'הועתק'; }
     catch (e) { $('copy').textContent = 'לא הועתק, סמן ידנית'; }

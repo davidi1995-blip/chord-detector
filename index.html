@@ -98,7 +98,7 @@ section{margin-top:26px}
 <p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
 <div class="idbox" id="idBox" hidden>
   <h2>זיהוי שיר</h2>
-  <p class="hint" style="margin:0">מקשיב 10 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו.</p>
+  <p class="hint" style="margin:0">מקשיב 12 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו.</p>
   <div id="keyArea" hidden>
     <p class="hint">צריך פעם אחת מפתח מ־AudD. הוא נשמר רק בדפדפן הזה ולא נשלח לשום מקום חוץ מ־AudD.</p>
     <form class="keyrow" id="keyForm">
@@ -347,7 +347,12 @@ section{margin-top:26px}
     const all = new Float32Array(n); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; });
     const out = 16000, f = rate / out, m = Math.floor(n / f), ds = new Float32Array(m), k = Math.max(1, Math.round(f));
     for (let i = 0; i < m; i++) { const a = Math.floor(i * f); let s = 0; for (let d = 0; d < k; d++) s += all[Math.min(n - 1, a + d)]; ds[i] = s / k; }
-    return wav(ds, out);
+    // מגביר הקלטה חלשה (למשל מיקרופון של מחשב) לפני השליחה
+    let peak = 0, sq = 0;
+    for (let i = 0; i < m; i++) { const v = Math.abs(ds[i]); if (v > peak) peak = v; sq += ds[i] * ds[i]; }
+    const rms = Math.sqrt(sq / Math.max(1, m));
+    if (peak > 0) { const g = Math.min(30, 0.9 / peak); for (let i = 0; i < m; i++) ds[i] *= g; }
+    const clip = wav(ds, out); clip.rms = rms; return clip;
   }
   // קישורים לדף השיר. בלי שירות הקישורים: דף התוצאות של האתר. עם השירות: דף השיר עצמו.
   const SVC = 'links_svc';
@@ -394,21 +399,25 @@ section{margin-top:26px}
     const btn = $('identify'); btn.disabled = true; $('song').hidden = true;
     const wasLive = liveOn; if (wasLive) stopLive();
     try {
-      const clip = await recordClip(10);
-      $('idStatus').textContent = 'מזהה…';
-      const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
-      let r;
-      try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
-      catch (e) { $('idStatus').textContent = 'הפנייה ל־AudD נחסמה בדפדפן. ייתכן ש־AudD לא מאפשר פנייה ישירה מדף אינטרנט.'; return; }
-      const j = await r.json();
-      if (j.status === 'error') {
-        const c = j.error && j.error.error_code;
-        $('idStatus').textContent = (c === 900 || c === 901 || c === 902) ? 'AudD לא קיבל את המפתח. בדוק שהעתקת אותו נכון, או שנגמרו הזיהויים בחשבון.' : 'AudD החזיר שגיאה: ' + String((j.error && j.error.error_message) || c || '');
-        return;
+      // עד שני ניסיונות: אם הקטע הראשון לא זוהה, מקשיב לקטע נוסף מהשיר
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const clip = await recordClip(12);
+        if (clip.rms < 0.002) { $('idStatus').textContent = 'כמעט לא הגיע קול למיקרופון. הגבר את הרמקול או קרב את המחשב לרמקול, ונסה שוב.'; return; }
+        $('idStatus').textContent = attempt === 1 ? 'מזהה…' : 'מזהה שוב…';
+        const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
+        let r;
+        try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
+        catch (e) { $('idStatus').textContent = 'אין חיבור ל־AudD כרגע. בדוק את האינטרנט ונסה שוב.'; return; }
+        const j = await r.json();
+        if (j.status === 'error') {
+          const c = j.error && j.error.error_code;
+          $('idStatus').textContent = (c === 900 || c === 901 || c === 902) ? 'AudD לא קיבל את המפתח. בדוק שהעתקת אותו נכון, או שנגמרו הזיהויים בחשבון.' : 'AudD החזיר שגיאה: ' + String((j.error && j.error.error_message) || c || '');
+          return;
+        }
+        if (j.result) { $('idStatus').textContent = ''; showSong(String(j.result.title || ''), String(j.result.artist || '')); return; }
+        if (attempt === 1) { $('idStatus').textContent = 'לא זוהה בקטע הזה. מקשיב לקטע נוסף…'; await new Promise(r => setTimeout(r, 800)); }
       }
-      if (!j.result) { $('idStatus').textContent = 'לא זיהיתי את השיר. נסה שוב קרוב יותר לרמקול, בקטע עם שירה.'; return; }
-      $('idStatus').textContent = '';
-      showSong(String(j.result.title || ''), String(j.result.artist || ''));
+      $('idStatus').textContent = 'AudD לא מצא את השיר גם בניסיון השני. ייתכן שהשיר לא נמצא במאגר שלו, וזה קורה יותר בשירים בעברית. אפשר לנסות שוב בפזמון.';
     } catch (e) {
       $('idStatus').textContent = 'אין גישה למיקרופון, או שההקלטה נכשלה.';
     } finally { btn.disabled = false; }

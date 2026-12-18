@@ -525,7 +525,6 @@ header.top-logo .logo small{font-size:16px}
     if ($('listen').hidden) { $('listen').hidden = false; LS.lvl = 0; LS.peak = 0.02; cancelAnimationFrame(LS.raf); LS.raf = requestAnimationFrame(lsFrame); }
   }
   function lsHide() { $('listen').hidden = true; cancelAnimationFrame(LS.raf); }
-  if (location.search.indexOf('lsdemo') >= 0) setTimeout(() => { lsShow(location.search.indexOf('think') >= 0 ? 'think' : 'listen', 'מקשיב…', 'קרב את הטלפון למוזיקה'); setInterval(() => { LS.lvl = 0.02 + 0.03 * Math.random(); }, 90); }, 300); // TEMP
   $('lsCancel').addEventListener('click', () => { LS.run++; if (idCancel) idCancel(); lsHide(); });
   $('identify').addEventListener('click', async () => {
     const tok = getTok(); if (!tok) { idView(); return; }

@@ -422,10 +422,6 @@ header.top-logo .logo small{font-size:16px}
     const svc = getSvc();
     // באפליקציה המותקנת באנדרואיד: לפתוח את הקישור בכרום עצמו, ולא בחלון פנימי או באפליקציה של האתר
     const inApp = /Android/i.test(navigator.userAgent) && window.matchMedia && matchMedia('(display-mode: standalone)').matches;
-    // באנדרואיד: דף שיר ב־Ultimate Guitar נפתח ישר באפליקציה שלהם (האתר שלהם בטלפון שולח ל־Google Play); אם היא לא מותקנת, בכרום
-    const android = /Android/i.test(navigator.userAgent);
-    const ugApp = u => 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.ultimateguitar.tabs;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
-    const linkFor = x => (android && x.id === 'ug' && x.url) ? ugApp(x.url) : outHref(x.url || x.search);
     const outHref = u => inApp ? 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end' : u;
     const draw = () => {
       // ב־Ultimate Guitar רק קישור ישיר לדף השיר: בדף החיפוש שלהם התוצאה הראשונה בטלפון פותחת את Google Play
@@ -433,7 +429,7 @@ header.top-logo .logo small{font-size:16px}
         const wait = svc && !x.done;
         const label = (x.url ? 'אקורדים ב־' : (wait ? 'מחפש ב־' : 'חיפוש ב־')) + x.name;
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
-                    : `<a href="${esc(linkFor(x))}" target="_blank" rel="noopener">${esc(label)}</a>`;
+                    : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
       }).join('') +
         (svc ? '' : '<a class="linkbtn" style="background:none;color:rgba(255,255,255,.9)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
     };

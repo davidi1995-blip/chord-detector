@@ -496,17 +496,17 @@ header.top-logo .logo small{font-size:16px}
     $('songTitle').textContent = title; $('songArtist').textContent = artist;
     const sites = [
       { id: 'tab4u', name: 'Tab4u', search: 'https://www.tab4u.com/resultsSimple?tab=songs&type=song&q=' + encodeURIComponent(/[\u05D0-\u05EA]/.test(artist) ? (artist + ' ' + title).trim() : title) },
-      { id: 'ug', name: 'Ultimate Guitar', search: 'https://www.google.com/search?q=' + encodeURIComponent((artist + ' ' + title).trim() + ' chords site:tabs.ultimate-guitar.com') }
+      { id: 'ug', name: 'Ultimate Guitar', lucky: true, search: 'https://duckduckgo.com/?q=' + encodeURIComponent('\\site:tabs.ultimate-guitar.com ' + (artist + ' ' + title).trim() + ' chords') }
     ];
     const svc = getSvc();
     // באפליקציה המותקנת באנדרואיד: לפתוח את הקישור בכרום עצמו, ולא בחלון פנימי או באפליקציה של האתר
     const inApp = /Android/i.test(navigator.userAgent) && window.matchMedia && matchMedia('(display-mode: standalone)').matches;
     const outHref = u => inApp ? 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end' : u;
     const draw = () => {
-      // ב־Ultimate Guitar: קישור ישיר לדף השיר, ואם אין, חיפוש בגוגל רק בדפי השירים שלהם (דף החיפוש שלהם בטלפון מוביל ל־Google Play)
+      // ב־Ultimate Guitar: קישור ישיר מהשירות, ובלעדיו "התוצאה הראשונה" של DuckDuckGo בדפי השירים שלהם, שנוחתת ישר בדף השיר
       $('songLinks').innerHTML = sites.map(x => {
-        const wait = svc && !x.done;
-        const label = (x.url ? 'אקורדים ב־' : (wait ? 'מחפש ב־' : 'חיפוש ב־')) + x.name;
+        const wait = svc && !x.done && !x.lucky;
+        const label = (x.url || x.lucky ? 'אקורדים ב־' : (wait ? 'מחפש ב־' : 'חיפוש ב־')) + x.name;
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
                     : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
       }).join('') +

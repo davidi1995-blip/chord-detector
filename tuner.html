@@ -3,19 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>טיונר · Am Chord</title>
+<title>טיונר · A Chord</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#4f25c4">
+<meta name="theme-color" content="#e2540f">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;
-  --bg:light-dark(#f5f2fb,#0e0b16);--card:light-dark(#ffffff,#1a1526);--ink:light-dark(#1c1430,#f2edfb);
-  --mute:light-dark(#655b7d,#a99fbe);--line:light-dark(#e6e0f2,#2b2440);--soft:light-dark(#f0ebfa,#231d33);
-  --field:light-dark(#5b2bd1,#7c5cf0);--on:#fff;--chip:var(--card);--acc:#ffd23f;--ok:linear-gradient(135deg,#12915a,#2fc77d);
-  --grad:linear-gradient(135deg,#4f25c4 0%,#a92fa8 52%,#ff6a3d 100%);
-  --shadow:0 1px 2px rgba(28,20,48,.06),0 8px 24px rgba(28,20,48,.08)}
+  --bg:light-dark(#fff8f1,#140c07);--card:light-dark(#ffffff,#1f140c);--ink:light-dark(#2a1608,#fbefe5);
+  --mute:light-dark(#7a5f4d,#c1a593);--line:light-dark(#f3e2d3,#3a2718);--soft:light-dark(#fff1e4,#2a1b10);
+  --brand:light-dark(#c2410c,#ffa94d);--field:light-dark(#e2540f,#f0691e);--on:#ffffff;--chip:var(--card);
+  --stage:light-dark(#2a1608,#2a1a0e);--ok:linear-gradient(135deg,#12915a,#2fc77d);--acc:#ffc21a;
+  --grad:linear-gradient(135deg,#d93d0c 0%,#f0641a 55%,#f7871d 100%);
+  --logo:linear-gradient(135deg,#f4511e 0%,#ff9800 55%,#ffc107 100%);
+  --shadow:0 1px 2px rgba(42,22,8,.06),0 8px 24px rgba(42,22,8,.08)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
 h1{font:800 clamp(26px,6vw,36px)/1.05 Rubik,Assistant,sans-serif;margin:0}
@@ -25,7 +27,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 12px}
 .modes button,.strings button,.go{font:600 16px Assistant,sans-serif;min-height:48px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:6px 8px;box-shadow:var(--shadow)}
 .modes button[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}
-.dial{background:var(--grad);color:var(--on);border-radius:24px;padding:14px 14px 16px;text-align:center;box-shadow:0 12px 30px rgba(60,20,120,.25)}
+.dial{background:var(--grad);color:var(--on);border-radius:24px;padding:14px 14px 16px;text-align:center;box-shadow:0 12px 30px rgba(120,50,10,.25)}
 .dial.ok{background:var(--ok)}
 .note{font:800 clamp(64px,22vw,104px)/1 Rubik,sans-serif;direction:ltr;letter-spacing:-.02em}
 .note sub{font-size:.32em;font-weight:700;vertical-align:baseline;margin-inline-start:2px;opacity:.85}

@@ -1,6 +1,6 @@
 {
-  "name": "Am Chord",
-  "short_name": "Am Chord",
+  "name": "A Chord",
+  "short_name": "A Chord",
   "description": "מקשיב לשיר, מציג את האקורדים ופותח את דף האקורדים של השיר",
   "lang": "he",
   "dir": "rtl",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f2fb",
-  "theme_color": "#4f25c4",
+  "background_color": "#fff8f1",
+  "theme_color": "#e2540f",
   "icons": [
     {
       "src": "icons/icon-192.png",

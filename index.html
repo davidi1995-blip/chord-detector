@@ -167,8 +167,8 @@ header.top-logo .logo small{font-size:16px}
     <h2 id="psTitle">בחירת שיר</h2>
     <p class="pshint">בוחרים שיר באפליקציה, לוחצים על שיתוף, ובוחרים Am Chord.</p>
     <div class="psapps">
-      <a class="psapp" id="openSpotify" href="https://open.spotify.com/" target="_blank" rel="noopener"><span class="psic sp" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>Spotify</a>
-      <a class="psapp" id="openYoutube" href="https://www.youtube.com/" target="_blank" rel="noopener"><span class="psic yt" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>YouTube</a>
+      <a class="psapp" id="openSpotify" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"><span class="psic sp" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>Spotify</a>
+      <a class="psapp" id="openYoutube" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"><span class="psic yt" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>YouTube</a>
     </div>
     <form class="psearch" id="pickForm">
       <input id="pickQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="או כותבים: זמר - שם השיר" aria-label="שם השיר">
@@ -468,8 +468,8 @@ header.top-logo .logo small{font-size:16px}
       : (isAndroid ? 'intent:search:' + q + '#Intent;scheme=spotify;package=' + SP + ';S.browser_fallback_url=' + encodeURIComponent(spWeb) + ';end' : spWeb);
     const yt = YT_OK.test(ex.yt || '') ? appHref(ex.yt.match(YT_OK)[0], YT)
       : (isAndroid ? 'intent:#Intent;action=android.intent.action.SEARCH;package=' + YT + ';S.query=' + q + ';S.browser_fallback_url=' + encodeURIComponent(ytWeb) + ';end' : 'https://www.youtube.com/results?search_query=' + q);
-    return `<a class="listen-l" href="${esc(sp)}" target="_blank" rel="noopener">להאזנה ב־Spotify</a>` +
-           `<a class="listen-l" href="${esc(yt)}" target="_blank" rel="noopener">להאזנה ב־YouTube</a>`;
+    return `<a class="listen-l" href="${esc(sp)}" target="_blank" rel="noopener noreferrer">להאזנה ב־Spotify</a>` +
+           `<a class="listen-l" href="${esc(yt)}" target="_blank" rel="noopener noreferrer">להאזנה ב־YouTube</a>`;
   }
   // מפרק טקסט כמו "זמר - שם השיר (Official Video)" או "Song by Artist"
   function parseSong(raw) {
@@ -508,7 +508,7 @@ header.top-logo .logo small{font-size:16px}
         const wait = svc && !x.done && !x.lucky;
         const label = (x.url || x.lucky ? 'אקורדים ב־' : (wait ? 'מחפש ב־' : 'חיפוש ב־')) + x.name;
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
-                    : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
+                    : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
       }).join('') +
         listenLinks(title, artist, ex) +
         (svc ? '' : '<a class="linkbtn" style="background:none;color:rgba(255,255,255,.9)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');

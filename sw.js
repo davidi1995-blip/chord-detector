@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה כדי שתיפתח מהר; תמיד מנסה קודם את הגרסה החדשה מהרשת.
-const CACHE = 'chords-v9';
+const CACHE = 'chords-v10';
 const SHELL = ['./', 'index.html', 'chords.js', 'setup.html', 'tuner.html', 'about.html', 'fonts/fonts.css', 'fonts/assistant-hebrew-0.woff2', 'fonts/assistant-latin-1.woff2', 'fonts/rubik-hebrew-2.woff2', 'fonts/rubik-latin-3.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

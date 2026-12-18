@@ -646,6 +646,10 @@ label.setrow{position:relative}
     if (cancelled) { sp.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ac.close(); return null; }
     sp.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
     const rate = ac.sampleRate; ac.close();
+    return toClip(parts, rate);
+  }
+  // הופך קטעי הקלטה לקובץ WAV קצר ב־16kHz לשליחה ל־AudD
+  function toClip(parts, rate) {
     let n = 0; parts.forEach(p => n += p.length);
     const all = new Float32Array(n); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; });
     const out = 16000, f = rate / out, m = Math.floor(n / f), ds = new Float32Array(m), k = Math.max(1, Math.round(f));
@@ -656,6 +660,37 @@ label.setrow{position:relative}
     const rms = Math.sqrt(sq / Math.max(1, m));
     if (peak > 0) { const g = Math.min(30, 0.9 / peak); for (let i = 0; i < m; i++) ds[i] *= g; }
     const clip = wav(ds, out); clip.rms = rms; return clip;
+  }
+  // הקלטה רציפה: המיקרופון נשאר פתוח, ואפשר לקחת את השניות האחרונות בכל רגע
+  async function startRec(onLevel) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(4096, 1, 1), parts = [];
+    let got = 0;
+    sp.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0); parts.push(new Float32Array(d)); got += d.length;
+      if (onLevel) { let q = 0; for (let i = 0; i < d.length; i += 4) q += d[i] * d[i]; onLevel(Math.sqrt(q / (d.length / 4))); }
+    };
+    src.connect(sp); sp.connect(ac.destination);
+    const rate = ac.sampleRate;
+    let stopped = false;
+    return {
+      secs: () => got / rate,
+      clip(sec) {
+        const need = sec * rate, take = []; let n = 0;
+        for (let i = parts.length - 1; i >= 0 && n < need; i--) { take.unshift(parts[i]); n += parts[i].length; }
+        return toClip(take, rate);
+      },
+      stop() { if (stopped) return; stopped = true; try { sp.disconnect(); src.disconnect(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); ac.close && ac.close(); }
+    };
+  }
+  // מחכה עד שההקלטה תגיע לאורך מסוים (אפשר לבטל)
+  function recUntil(rec, sec) {
+    return new Promise(r => {
+      let t = 0; const tick = () => { if (rec.secs() >= sec) { idCancel = null; r(true); } else t = setTimeout(tick, 100); };
+      idCancel = () => { clearTimeout(t); idCancel = null; r(false); };
+      tick();
+    });
   }
   // קישורים לדף השיר. בלי שירות הקישורים: דף התוצאות של האתר. עם השירות: דף השיר עצמו.
   const SVC = 'links_svc';
@@ -889,23 +924,27 @@ label.setrow{position:relative}
     const btn = $('identify'), run = ++LS.run; btn.disabled = true; $('song').hidden = true; $('idStatus').textContent = '';
     const alive = () => run === LS.run;
     lsShow('listen', 'מקשיב…', 'קרב את הטלפון למוזיקה');
+    let rec = null;
     try {
-      // עד שני ניסיונות: אם הקטע הראשון לא זוהה, מקשיב לקטע נוסף מהשיר
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        const clip = await recordClip(12, v => { LS.lvl = v; });
-        if (!clip || !alive()) return;
-        if (clip.rms < 0.002) { $('idStatus').textContent = 'לא נשמע כלום. קרב את הטלפון לרמקול ונסה שוב.'; return; }
+      // הקלטה רציפה: שליחה ראשונה אחרי 5 שניות, ואם לא זוהה עוד שתי שליחות עם קטע ארוך יותר (עד 3 בקשות)
+      const plan = [[5, 5], [10, 10], [15, 12]];
+      rec = await startRec(v => { LS.lvl = v; });
+      for (let attempt = 0; attempt < plan.length; attempt++) {
+        const [at, len] = plan[attempt];
+        if (!(await recUntil(rec, at)) || !alive()) return;
+        const clip = rec.clip(len);
+        if (attempt === 0 && clip.rms < 0.002) { $('idStatus').textContent = 'לא נשמע כלום. קרב את הטלפון לרמקול ונסה שוב.'; return; }
         lsShow('think', 'מזהה את השיר…');
         let res;
         try { res = await askAudd(clip, tok); } catch (er) { if (alive()) $('idStatus').textContent = er.message; return; }
         if (!alive()) return;
         if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || ''), { sp: String((res.spotify && res.spotify.external_urls && res.spotify.external_urls.spotify) || '') }); return; }
-        if (attempt === 1) lsShow('listen', 'עוד רגע…', 'מקשיב לקטע נוסף');
+        if (attempt < plan.length - 1) lsShow('listen', 'עוד רגע…', 'מקשיב לקטע נוסף');
       }
       $('idStatus').textContent = 'השיר לא זוהה. אפשר לנסות שוב בפזמון.';
     } catch (e) {
       if (alive()) $('idStatus').textContent = 'אין גישה למיקרופון, או שההקלטה נכשלה.';
-    } finally { if (alive()) lsHide(); btn.disabled = false; }
+    } finally { if (rec) rec.stop(); if (alive()) lsHide(); btn.disabled = false; }
   });
 
   // מעבר בין מסך הבית למסך האקורדים (כפתור החזרה של הטלפון עובד)

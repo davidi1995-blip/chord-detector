@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מזהה אקורדים</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#e2452b">
+<meta name="theme-color" content="#4f25c4">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,63 +16,85 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
-  --bg:light-dark(#fffaf6,#170d0b);--ink:light-dark(#231512,#f6ece6);--mute:light-dark(#6e5a54,#b9a69f);
-  --field:light-dark(#e2452b,#b8321d);--on:#fff6ef;--line:light-dark(#ecdcd3,#3a2622);--chip:light-dark(#fff,#241512);
-  --acc:light-dark(#ffd23f,#ffd23f)}
+  --bg:light-dark(#f5f2fb,#0e0b16);--card:light-dark(#ffffff,#1a1526);--ink:light-dark(#1c1430,#f2edfb);
+  --mute:light-dark(#655b7d,#a99fbe);--line:light-dark(#e6e0f2,#2b2440);--soft:light-dark(#f0ebfa,#231d33);
+  --brand:light-dark(#5b2bd1,#a68bff);--field:light-dark(#5b2bd1,#7c5cf0);--on:#ffffff;--chip:var(--card);
+  --stage:light-dark(#1c1430,#221a35);--acc:#ffd23f;
+  --grad:linear-gradient(135deg,#4f25c4 0%,#a92fa8 52%,#ff6a3d 100%);
+  --shadow:0 1px 2px rgba(28,20,48,.06),0 8px 24px rgba(28,20,48,.08)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Rubik,Assistant,sans-serif;margin:0}
-h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:800}
-h2{font-size:20px;font-weight:700;margin-bottom:10px}
-main{max-width:860px;margin:0 auto;padding:18px 16px 40px}
-header p{margin:6px 0 0;color:var(--mute)}
-.stage{background:var(--field);color:var(--on);border-radius:18px;margin:14px 0;padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"now top" "now next" "bar bar";align-items:center;column-gap:16px;row-gap:4px;position:sticky;top:8px;z-index:2}
-.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.92;gap:10px}
-.now{grid-area:now;font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(44px,13vw,68px);line-height:1;min-width:2.4ch;text-align:center;letter-spacing:-.02em;direction:ltr}
-.now.dim{opacity:.5}
-.next{grid-area:next;font-size:15px}
+h1{font-size:clamp(24px,6vw,32px);line-height:1.1;font-weight:800}
+h2{font-size:19px;font-weight:700;margin-bottom:8px}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;align-items:center;gap:12px;padding:4px 2px 2px}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--grad);color:#fff;display:grid;place-items:center;font:800 17px Rubik,sans-serif;flex:none;direction:ltr;box-shadow:var(--shadow)}
+header p{margin:0;color:var(--mute);font-size:15px;line-height:1.35}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:14px;box-shadow:var(--shadow)}
+.card h2 .sub{display:block;font:400 15px Assistant,sans-serif;color:var(--mute);margin-top:2px}
+/* זיהוי שיר: הכרטיס הראשי */
+.hero{background:var(--grad);color:#fff;border:0;padding:18px 16px}
+.hero h2{font-size:22px;margin-bottom:2px}
+.hero .hint,.hero .status{color:rgba(255,255,255,.88)}
+.hero button,.hero .pick{border-color:rgba(255,255,255,.85);color:#fff;background:rgba(255,255,255,.12)}
+.hero button.main{background:#fff;color:#3d1d99;border-color:#fff;font-size:19px;min-height:58px}
+.hero .linkbtn{color:rgba(255,255,255,.85)}
+.hero .keyrow input{background:rgba(255,255,255,.95);color:#1c1430;border:0}
+.hero .song{background:rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;margin-top:12px}
+.hero .links a{background:#fff;color:#3d1d99}
+/* תצוגת האקורד */
+.stage{background:var(--stage);color:var(--on);border-radius:18px;margin:10px 0 12px;padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"now top" "now next" "bar bar";align-items:center;column-gap:16px;row-gap:4px;position:sticky;top:8px;z-index:2;box-shadow:0 10px 28px rgba(20,10,40,.25)}
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.85;gap:10px}
+.now{grid-area:now;font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(44px,13vw,64px);line-height:1;min-width:2.4ch;text-align:center;letter-spacing:-.02em;direction:ltr;color:var(--acc)}
+.now.dim{opacity:.45;color:var(--on)}
+.next{grid-area:next;font-size:15px;opacity:.9}
 .next b{font-family:Rubik,sans-serif;font-size:20px;direction:ltr;display:inline-block;margin-inline-start:6px}
 .stage .bar{grid-area:bar;margin-top:4px}
-.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--grad)}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
-button,.pick{font:600 17px Assistant,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
-.pick.main,button.main{background:var(--ink);color:var(--bg)}
-button:focus-visible,.pick:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,.pick{font:600 17px Assistant,sans-serif;min-height:50px;border-radius:15px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .08s,filter .15s}
+button:active,.pick:active{transform:scale(.98)}
+button:disabled{opacity:.55;cursor:default}
+.pick.main,button.main{background:var(--field);border-color:var(--field);color:#fff}
+button:focus-visible,.pick:focus-within,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pick input{position:absolute;opacity:0;width:1px;height:1px}
 .pick{position:relative}
-audio{width:100%;margin-top:14px;display:none}
-.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:16px 0}
+audio{width:100%;margin-top:12px;display:none}
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:14px 0 4px}
 .tr{display:flex;align-items:center;gap:8px}
 .tr button{width:44px;min-height:44px;padding:0;font-size:22px;border-radius:12px}
 .tr output{min-width:3.2em;text-align:center;font:700 18px Rubik,sans-serif;direction:ltr}
 label.ck{display:flex;align-items:center;gap:8px;cursor:pointer}
 label.ck input{width:22px;height:22px;accent-color:var(--field)}
-.hint{color:var(--mute);font-size:15px;margin:4px 0 0}
-section{margin-top:26px}
+.hint{color:var(--mute);font-size:15px;margin:6px 0 0}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity;direction:rtl}
-.chip{flex:none;scroll-snap-align:center;min-width:64px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
+.chip{flex:none;scroll-snap-align:center;min-width:64px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:6px 10px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;min-height:auto;display:block}
 .chip b{display:block;font:700 20px Rubik,sans-serif;direction:ltr}
 .chip small{color:var(--mute);font-size:13px}
-.chip.on{background:var(--field);border-color:var(--field);color:var(--on)}
-.chip.on small{color:var(--on)}
-.sheet{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:14px;font:600 19px/1.9 Rubik,sans-serif;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.chip.on{background:var(--field);border-color:var(--field);color:#fff}
+.chip.on small{color:#fff}
+.sheet{background:var(--soft);border-radius:14px;padding:14px;font:600 19px/1.9 Rubik,sans-serif;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.row button{min-height:44px;font-size:15px}
+.row h2{margin:0}
+.row button{min-height:42px;font-size:15px}
 .status{min-height:1.5em;color:var(--mute);margin-top:10px}
-.how{color:var(--mute);font-size:15px}
+.how{color:var(--mute);font-size:15px;margin:10px 0 0;padding-inline-start:20px}
 .how li{margin-bottom:4px}
-.idbox{margin-top:16px;border:2px solid var(--line);border-radius:16px;padding:14px}
-.idbox h2{margin-bottom:6px}
+details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-height:32px;display:flex;align-items:center}
 .keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.keyrow input{flex:1 1 200px;font:16px Assistant,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:8px 12px;direction:ltr}
-.song{margin-top:12px}
+.keyrow input{flex:1 1 200px;font:16px Assistant,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;direction:ltr}
 .song b{font:700 22px Rubik,sans-serif;display:block}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--field);color:var(--on);text-decoration:none;font-weight:600}
-.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;padding:0;font-size:15px}
-.tunerlink{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:6px 16px;border-radius:12px;border:2px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none}
+.links a{display:inline-flex;align-items:center;min-height:46px;padding:8px 16px;border-radius:14px;background:var(--field);color:#fff;text-decoration:none;font-weight:700}
+.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;padding:0;font-size:15px;display:inline-flex}
+.tunercard{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)}
+.tunercard .ic{width:52px;height:52px;border-radius:16px;background:var(--grad);display:grid;place-items:center;flex:none}
+.tunercard b{font:700 19px Rubik,sans-serif;display:block}
+.tunercard span{color:var(--mute);font-size:15px}
+.tunercard .go{margin-inline-start:auto;font:700 26px Rubik,sans-serif;color:var(--brand)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -80,25 +102,14 @@ section{margin-top:26px}
 <body>
 <main>
 <header>
-  <h1>מזהה אקורדים</h1>
-  <p>בחר שיר מהטלפון או הקלט אותו, והדף ינגן אותו ויראה לך איזה אקורד מתנגן עכשיו.</p>
-  <a class="tunerlink" href="tuner.html">טיונר לגיטרה ובס</a>
+  <div class="logo" aria-hidden="true">Am</div>
+  <div>
+    <h1>מזהה אקורדים</h1>
+    <p>מזהה את השיר, פותח את האקורדים שלו ומראה מה מתנגן עכשיו.</p>
+  </div>
 </header>
 
-<div class="stage" aria-live="polite">
-  <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
-  <div class="now dim" id="now">—</div>
-  <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
-  <div class="bar"><i id="prog"></i></div>
-</div>
-
-<div class="btns">
-  <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר מהטלפון</label>
-  <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטת השיר עכשיו</label>
-  <button id="live" hidden>הקשבה חיה</button>
-</div>
-<p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
-<div class="idbox" id="idBox" hidden>
+<div class="card hero" id="idBox" hidden>
   <h2>זיהוי שיר</h2>
   <p class="hint" style="margin:0">מקשיב 12 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו. אפשר גם לבחור קובץ שיר מהטלפון או מהמחשב.</p>
   <div id="keyArea" hidden>
@@ -109,7 +120,7 @@ section{margin-top:26px}
     </form>
   </div>
   <div id="idArea" hidden>
-    <div class="btns" style="margin-top:10px"><button class="main" id="identify">זהה שיר</button><label class="pick" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac">זיהוי מקובץ</label></div>
+    <div class="btns" style="margin-top:12px"><button class="main" id="identify">זהה שיר</button><label class="pick" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac">זיהוי מקובץ</label></div>
     <button class="linkbtn" id="keyChange" type="button">החלפת המפתח</button>
   </div>
   <div class="status" id="idStatus"></div>
@@ -118,39 +129,60 @@ section{margin-top:26px}
     <div class="links" id="songLinks"></div>
   </div>
 </div>
-<audio id="player" controls></audio>
-<div class="status" id="status"></div>
 
-<div class="opts">
-  <div class="tr" role="group" aria-label="הזזת סולם">
-    <span>סולם</span>
-    <button id="down" aria-label="חצי טון למטה">−</button>
-    <output id="trv">0</output>
-    <button id="up" aria-label="חצי טון למעלה">+</button>
+<div class="card">
+  <h2>האקורדים בשיר<span class="sub">בוחרים שיר או מקשיבים לו, ורואים איזה אקורד מתנגן עכשיו.</span></h2>
+  <div class="stage" aria-live="polite">
+    <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
+    <div class="now dim" id="now">—</div>
+    <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
+    <div class="bar"><i id="prog"></i></div>
   </div>
-  <label class="ck"><input type="checkbox" id="simple" checked>רק מז׳ור ומינור (מדויק יותר)</label>
+  <div class="btns">
+    <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר מהטלפון</label>
+    <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטת השיר עכשיו</label>
+    <button id="live" hidden>הקשבה חיה</button>
+  </div>
+  <p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
+  <audio id="player" controls></audio>
+  <div class="status" id="status"></div>
+  <div class="opts">
+    <div class="tr" role="group" aria-label="הזזת סולם">
+      <span>סולם</span>
+      <button id="down" aria-label="חצי טון למטה">−</button>
+      <output id="trv">0</output>
+      <button id="up" aria-label="חצי טון למעלה">+</button>
+    </div>
+    <label class="ck"><input type="checkbox" id="simple" checked>רק מז׳ור ומינור (מדויק יותר)</label>
+  </div>
+  <p class="hint">קאפו בשריג 2? לחץ פעמיים על − ותקבל את הצורות לנגינה עם הקאפו.</p>
 </div>
-<p class="hint">קאפו בשריג 2? לחץ פעמיים על − ותקבל את הצורות לנגינה עם הקאפו.</p>
 
-<section id="stripSec" hidden>
+<section class="card" id="stripSec" hidden>
   <h2>כל האקורדים בשיר</h2>
   <div class="strip" id="strip"></div>
   <p class="hint">לחיצה על אקורד מקפיצה את השיר לשם.</p>
 </section>
 
-<section id="sheetSec" hidden>
+<section class="card" id="sheetSec" hidden>
   <div class="row"><h2>דף אקורדים</h2><button id="copy">העתקה</button></div>
-  <pre class="sheet" id="sheet"></pre>
+  <pre class="sheet" id="sheet" style="margin-top:10px"></pre>
 </section>
 
-<section>
-  <h2>כמה זה מדויק</h2>
+<a class="card tunercard" href="tuner.html">
+  <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg></span>
+  <span><b>טיונר</b><span>גיטרה, בס 4 מיתרים ובס 5 מיתרים</span></span>
+  <span class="go" aria-hidden="true">‹</span>
+</a>
+
+<details class="card">
+  <summary>כמה הזיהוי מדויק</summary>
   <ul class="how">
     <li>בשירי פופ ורוק עם גיטרה או פסנתר ברורים, רוב האקורדים יוצאים נכון. בשירים עם הרבה כלים, זמר חזק או אקורדים מורכבים יהיו טעויות.</li>
     <li>הטעויות הנפוצות: בלבול בין אקורד לקרוב שלו (C ו־Am), ו־7 שנבלע.</li>
     <li>קובץ מקורי נותן תוצאה טובה יותר מהקלטה מהרמקול.</li>
   </ul>
-</section>
+</details>
 </main>
 
 <script src="chords.js"></script>
@@ -378,7 +410,7 @@ section{margin-top:26px}
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
                     : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
       }).join('') +
-        (svc ? '' : '<a class="linkbtn" style="background:none;color:var(--mute)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
+        (svc ? '' : '<a class="linkbtn" style="background:none;color:rgba(255,255,255,.9)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
     };
     draw(); $('song').hidden = false;
     if (!svc) return;

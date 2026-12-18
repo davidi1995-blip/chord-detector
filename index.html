@@ -105,6 +105,7 @@ header.top-logo .logo small{font-size:16px}
 .hero .song{background:rgba(255,255,255,.16);border-radius:18px;padding:12px 14px;margin-top:14px;text-align:start}
 .hero .links a{background:#fff;color:#c2410c}
 .hero .status:empty{display:none}
+.keyback{background:none;border:0;color:rgba(255,255,255,.9);font:15px Assistant,sans-serif;text-decoration:underline;margin-top:10px;cursor:pointer;min-height:40px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:150px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);transition:transform .08s;-webkit-tap-highlight-color:transparent}
 .tile:active{transform:scale(.97)}
@@ -200,6 +201,7 @@ header.top-logo .logo small{font-size:16px}
         <input id="auddToken" type="password" autocomplete="off" placeholder="המפתח מ־AudD" aria-label="המפתח מ־AudD">
         <button class="main" type="submit">שמירה</button>
       </form>
+      <button class="keyback" id="keyBack" type="button">חזרה</button>
     </div>
     <div id="idArea" hidden>
       <button class="bigid" id="identify" type="button">
@@ -392,17 +394,22 @@ header.top-logo .logo small{font-size:16px}
   // זיהוי שיר דרך AudD (רק כשיש גישה למיקרופון)
   const TK = 'audd_token';
   const getTok = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
-  function idView() {
-    const has = !!getTok();
-    $('keyArea').hidden = has; $('idArea').hidden = !has;
+  function idView(askKey) {
+    const ask = !!askKey;
+    $('keyArea').hidden = !ask; $('idArea').hidden = ask;
+    if (ask) setTimeout(() => $('auddToken').focus(), 50);
   }
-  if (micOk) { $('idBox').hidden = false; idView(); }
+  $('keyBack').addEventListener('click', () => { $('idStatus').textContent = ''; idView(); });
+  if (micOk) {
+    $('idBox').hidden = false;
+    if (location.hash === '#key') { history.replaceState(null, '', location.pathname + location.search); idView(true); } else idView();
+  }
   $('keyForm').addEventListener('submit', e => {
     e.preventDefault();
     const v = $('auddToken').value.trim();
     if (!v) return;
     try { localStorage.setItem(TK, v); } catch (er) { $('idStatus').textContent = 'הדפדפן לא מאפשר לשמור את המפתח.'; return; }
-    $('auddToken').value = ''; $('idStatus').textContent = 'המפתח נשמר.'; idView();
+    $('auddToken').value = ''; $('idStatus').textContent = 'המפתח נשמר. אפשר ללחוץ על זיהוי שיר.'; idView();
   });
 
   function wav(samples, rate) {
@@ -543,7 +550,7 @@ header.top-logo .logo small{font-size:16px}
   $('idFile').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0]; e.target.value = '';
     if (!file) return;
-    const tok = getTok(); if (!tok) { idView(); return; }
+    const tok = getTok(); if (!tok) { idView(true); return; }
     const btn = $('identify'), lbl = $('idFileLbl'); btn.disabled = true; lbl.style.pointerEvents = 'none'; lbl.style.opacity = '.55'; $('song').hidden = true;
     try {
       $('idStatus').textContent = ''; lsShow('think', 'מזהה את השיר…', file.name);
@@ -630,7 +637,7 @@ header.top-logo .logo small{font-size:16px}
   function lsHide() { $('listen').hidden = true; cancelAnimationFrame(LS.raf); }
   $('lsCancel').addEventListener('click', () => { LS.run++; if (idCancel) idCancel(); lsHide(); });
   $('identify').addEventListener('click', async () => {
-    const tok = getTok(); if (!tok) { idView(); return; }
+    const tok = getTok(); if (!tok) { idView(true); return; }
     const btn = $('identify'), run = ++LS.run; btn.disabled = true; $('song').hidden = true; $('idStatus').textContent = '';
     const alive = () => run === LS.run;
     lsShow('listen', 'מקשיב…', 'קרב את הטלפון למוזיקה');

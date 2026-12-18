@@ -101,8 +101,7 @@ a{color:var(--brand);font-weight:600}
   try { has = !!localStorage.getItem(TK); } catch (e) {}
   var card = document.getElementById('keyCard'); card.hidden = !has;
   document.getElementById('keyChange').addEventListener('click', function () {
-    try { localStorage.removeItem(TK); } catch (e) {}
-    location.href = './';
+    location.href = './#key';
   });
 })();
 </script>

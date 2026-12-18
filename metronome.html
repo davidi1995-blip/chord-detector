@@ -31,7 +31,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .bpm{font:800 clamp(84px,26vw,120px)/1 Rubik,sans-serif;letter-spacing:-.02em;direction:ltr}
 .bpm small{display:block;font:600 16px Assistant,sans-serif;opacity:.9;letter-spacing:0;margin-top:4px}
 .dots{display:flex;justify-content:center;gap:12px;margin:16px 0 4px;direction:ltr}
-.dots i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.28);transition:transform .06s,background .06s}
+.dots i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.28);transition:transform .12s,background .12s}
 .dots i.first{border:2px solid rgba(255,255,255,.8)}
 .dots i.hit{background:#fff;transform:scale(1.25)}
 .dots i.first.hit{background:var(--acc)}
@@ -110,7 +110,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
       if (!on) return;
       const d = $('dots').children; for (const x of d) x.classList.remove('hit');
       if (d[i]) d[i].classList.add('hit');
-      setTimeout(() => d[i] && d[i].classList.remove('hit'), 110);
     }, Math.max(0, (t - ac.currentTime) * 1000));
   }
   function tick() {

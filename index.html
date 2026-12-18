@@ -155,7 +155,10 @@ header.top-logo .logo small{font-size:16px}
 #chordsView .now{font-size:clamp(76px,24vw,112px);margin:6px 0 2px;text-shadow:0 6px 30px rgba(255,152,0,.35)}
 #chordsView .next{font-size:16px}
 #chordsView .next b{font-size:22px;color:#ffd77a}
-#chordsView .stage .bar{width:100%;height:8px;border-radius:4px;margin-top:8px}
+#chordsView .stage .bar{flex:1;height:8px;border-radius:4px;margin:0}
+.pctl{display:flex;align-items:center;gap:14px;width:100%;margin-top:8px}
+.pbtn{flex:none;width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;border:0;background:var(--acc);color:#2a1608;box-shadow:0 6px 18px rgba(255,194,26,.35)}
+.pbtn[hidden]{display:none}
 #chordsView .btns{grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .ctile{flex-direction:column;gap:8px;min-height:150px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);padding:16px 10px;color:var(--ink)}
 .ctile .ic{width:62px;height:62px;border-radius:20px;background:var(--logo);display:grid;place-items:center;box-shadow:0 8px 18px rgba(244,81,30,.3)}
@@ -316,7 +319,10 @@ label.setrow{position:relative}
     <div class="now dim" id="now" role="button" tabindex="0" aria-label="אצבוע לאקורד הנוכחי">—</div>
     <div class="tapfing" id="tapFing" hidden>לחיצה על האקורד מציגה אצבוע</div>
     <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
-    <div class="bar"><i id="prog"></i></div>
+    <div class="pctl">
+      <button class="pbtn" id="playBtn" type="button" aria-label="ניגון" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIc" d="M8 5v14l11-7z"/></svg></button>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
   </div>
 
   <div class="btns">
@@ -483,10 +489,10 @@ label.setrow{position:relative}
       renderLists();
       const pl = $('player');
       if (pl.src) URL.revokeObjectURL(pl.src);
-      pl.src = URL.createObjectURL(f); pl.hidden = false; pl.style.display = 'block';
+      pl.src = URL.createObjectURL(f); pl.hidden = false; pl.style.display = 'block'; $('playBtn').hidden = false;
       $('mode').textContent = 'מוכן לניגון'; $('prog').style.width = '0';
       const n = segs.filter(s => s.root >= 0).length;
-      status(n ? `נמצאו ${n} החלפות אקורד ב־${fmt(buf.duration)} דקות. לחץ נגן.` : 'לא זוהו אקורדים. נסה קובץ אחר או הקלטה קרובה יותר לרמקול.');
+      status(n ? `נמצאו ${n} החלפות אקורד ב־${fmt(buf.duration)} דקות. לחץ על כפתור הניגון.` : 'לא זוהו אקורדים. נסה קובץ אחר או הקלטה קרובה יותר לרמקול.');
       show(0);
     } catch (e) {
       status('לא הצלחתי לקרוא את הקובץ. נסה קובץ שמע אחר (mp3, m4a, wav).'); setNow('—', true); $('mode').textContent = 'מוכן';
@@ -514,6 +520,10 @@ label.setrow{position:relative}
   $('player').addEventListener('play', () => { cancelAnimationFrame(raf); loop(); $('mode').textContent = 'מנגן'; });
   $('player').addEventListener('pause', () => { cancelAnimationFrame(raf); show($('player').currentTime); $('mode').textContent = 'בהשהיה'; });
   $('player').addEventListener('seeked', () => show($('player').currentTime));
+  // כפתור הפעלה ועצירה בתוך תצוגת האקורד, שנשארת למעלה כשגוללים
+  const playIcon = () => { const p = $('player').paused; $('playIc').setAttribute('d', p ? 'M8 5v14l11-7z' : 'M6 5h4v14H6zM14 5h4v14h-4z'); $('playBtn').setAttribute('aria-label', p ? 'ניגון' : 'עצירה'); };
+  ['play', 'pause', 'ended'].forEach(ev => $('player').addEventListener(ev, playIcon));
+  $('playBtn').addEventListener('click', () => { const pl = $('player'); if (pl.paused) pl.play().catch(() => {}); else pl.pause(); });
 
   $('file').addEventListener('change', e => { decodeFile(e.target.files[0]); e.target.value = ''; });
   $('rec').addEventListener('change', e => { decodeFile(e.target.files[0]); e.target.value = ''; });

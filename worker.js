@@ -136,20 +136,28 @@ function linksFrom(html) {
     try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
       out.push(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); } catch (e) {}
   }
+  const reL = /<link>\s*(https?:\/\/[^<\s]+)\s*<\/link>/g;               // RSS
+  while ((m = reL.exec(html))) out.push(m[1].replace(/&amp;/g, '&'));
   const re2 = /(https?:)?\/\/(www\.tab4u\.com\/tabs\/songs\/[^"'\s<>&]+|tabs\.ultimate-guitar\.com\/tab\/[^"'\s<>&]+)/g;  // קישור ישיר
   while ((m = re2.exec(html))) out.push('https://' + m[2]);
   return out;
 }
 async function viaSearch(q, pick) {
   const engines = [
-    'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q),
+    'https://www.bing.com/search?format=rss&count=20&q=' + encodeURIComponent(q),   // RSS של Bing: קישורים נקיים
     'https://lite.duckduckgo.com/lite/?q=' + encodeURIComponent(q),
+    'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q),
     'https://www.bing.com/search?setlang=he&q=' + encodeURIComponent(q)
   ];
   for (const u of engines) {
     for (let tryN = 0; tryN < 2; tryN++) {
       const html = await getHtml(u);
-      if (html) { const hit = pick(linksFrom(html)); if (hit) return hit; break; }
+      if (html) {
+        const links = linksFrom(html), hit = pick(links);
+        if (LOG) LOG.push({ engine: u.slice(0, 40), links: links.filter(x => /tab4u|ultimate-guitar/.test(x)).slice(0, 12), picked: hit });
+        if (hit) return hit;
+        break;
+      }
       await sleep(400);
     }
   }
@@ -190,7 +198,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const p = new URL(request.url).searchParams;
     const title = (p.get('title') || '').slice(0, 200), artist = (p.get('artist') || '').slice(0, 200);
-    if (!title) return new Response(JSON.stringify({ ok: true, service: 'chord-links', version: 4 }), { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+    if (!title) return new Response(JSON.stringify({ ok: true, service: 'chord-links', version: 5 }), { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
     if (p.get('debug') === '1') LOG = []; else LOG = null;
     const out = await find(p.get('site') === 'ug' ? 'ug' : 'tab4u', title, artist);
     if (LOG) { out.debug = LOG; cors['Cache-Control'] = 'no-store'; }

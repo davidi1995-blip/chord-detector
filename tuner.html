@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טיונר לגיטרה ובס</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e2452b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fffaf6,#170d0b);--ink:light-dark(#231512,#f6ece6);--mute:light-dark(#6e5a54,#b9a69f);
+  --field:light-dark(#e2452b,#b8321d);--on:#fff6ef;--line:light-dark(#ecdcd3,#3a2622);--chip:light-dark(#fff,#241512);
+  --acc:#ffd23f;--ok:light-dark(#1f8a4c,#3ccf7a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(26px,6vw,36px)/1.05 Rubik,Assistant,sans-serif;margin:0}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{color:var(--mute);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 12px}
+.modes button,.strings button,.go{font:600 16px Assistant,sans-serif;min-height:46px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;padding:6px 8px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dial{background:var(--field);color:var(--on);border-radius:20px;padding:14px 14px 16px;text-align:center;transition:background .2s}
+.dial.ok{background:var(--ok)}
+.note{font:800 clamp(64px,22vw,104px)/1 Rubik,sans-serif;direction:ltr;letter-spacing:-.02em}
+.note sub{font-size:.32em;font-weight:700;vertical-align:baseline;margin-inline-start:2px;opacity:.85}
+.note.dim{opacity:.45}
+.info{display:flex;justify-content:space-between;font-size:15px;opacity:.95;direction:rtl;margin-top:2px}
+.info b{font-family:Rubik,sans-serif;direction:ltr;display:inline-block}
+svg{width:100%;height:auto;display:block;margin-top:6px}
+.say{font:700 20px Rubik,Assistant,sans-serif;min-height:1.6em;margin-top:2px}
+.strings{display:flex;gap:6px;margin-top:14px;direction:ltr}
+.strings button{flex:1;padding:4px 0;font:700 19px Rubik,sans-serif;line-height:1.1}
+.strings button small{display:block;font:500 11px Assistant,sans-serif;color:var(--mute)}
+.strings button.near{border-color:var(--field);background:var(--field);color:var(--on)}
+.strings button.near small{color:var(--on)}
+.strings button.lock{outline:3px solid var(--acc);outline-offset:2px}
+.go{width:100%;margin-top:16px;background:var(--ink);color:var(--bg);font-size:18px;min-height:52px}
+.hint{color:var(--mute);font-size:15px;margin:10px 0 0}
+.status{color:var(--mute);min-height:1.5em;margin-top:8px;font-size:15px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="topbar">
+  <h1>טיונר</h1>
+  <a class="back" href="./">חזרה לאקורדים</a>
+</div>
+
+<div class="modes" role="group" aria-label="כלי">
+  <button data-m="guitar" aria-pressed="true">גיטרה</button>
+  <button data-m="bass4" aria-pressed="false">בס 4 מיתרים</button>
+  <button data-m="bass5" aria-pressed="false">בס 5 מיתרים</button>
+</div>
+
+<div class="dial" id="dial" aria-live="polite">
+  <div class="note dim" id="note">—</div>
+  <div class="info"><span>מיתר: <b id="str">—</b></span><span dir="ltr"><b id="hz">— Hz</b></span></div>
+  <svg viewBox="0 0 300 130" aria-hidden="true">
+    <path d="M30 120 A120 120 0 0 1 270 120" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+    <g id="ticks"></g>
+    <line id="needle" x1="150" y1="120" x2="150" y2="14" stroke="#fff" stroke-width="5" stroke-linecap="round" style="transition:transform .12s linear;transform-origin:150px 120px"/>
+    <circle cx="150" cy="120" r="8" fill="#fff"/>
+    <text x="34" y="104" fill="#fff" font-size="14" font-family="Rubik" text-anchor="middle">-50</text>
+    <text x="266" y="104" fill="#fff" font-size="14" font-family="Rubik" text-anchor="middle">+50</text>
+  </svg>
+  <div class="say" id="say">לחץ "הפעלת הטיונר"</div>
+  <div dir="ltr" style="font:600 15px Rubik,sans-serif;opacity:.9" id="cents">&nbsp;</div>
+</div>
+
+<div class="strings" id="strings"></div>
+<p class="hint">הטיונר בוחר לבד את המיתר הקרוב. לחיצה על מיתר נועלת עליו ומשמיעה את הצליל שלו; לחיצה נוספת משחררת.</p>
+
+<button class="go" id="go">הפעלת הטיונר</button>
+<div class="status" id="status"></div>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const TUNINGS = {
+    guitar: [40, 45, 50, 55, 59, 64],
+    bass4: [28, 33, 38, 43],
+    bass5: [23, 28, 33, 38, 43]
+  };
+  const hzOf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const midiOf = f => 69 + 12 * Math.log2(f / 440);
+  const nm = m => NAMES[((m % 12) + 12) % 12];
+  const oct = m => Math.floor(m / 12) - 1;
+
+  let mode = localStorage.getItem('tuner_mode') || 'guitar';
+  if (!TUNINGS[mode]) mode = 'guitar';
+  let lock = -1, on = false, stopFn = null, smooth = null, hist = [], quietSince = 0, playing = 0;
+
+  // סימונים על הלוח
+  (() => {
+    let s = '';
+    for (let c = -50; c <= 50; c += 10) {
+      const a = (c / 50) * 60 * Math.PI / 180, big = c % 50 === 0 || c === 0;
+      const r1 = big ? 98 : 104, r2 = 114;
+      s += `<line x1="${150 + r1 * Math.sin(a)}" y1="${120 - r1 * Math.cos(a)}" x2="${150 + r2 * Math.sin(a)}" y2="${120 - r2 * Math.cos(a)}" stroke="#fff" stroke-width="${c === 0 ? 4 : 2}" opacity="${c === 0 ? 1 : .7}"/>`;
+    }
+    $('ticks').innerHTML = s;
+  })();
+
+  function drawStrings() {
+    document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+    $('strings').innerHTML = TUNINGS[mode].map((m, i) =>
+      `<button data-i="${i}" aria-label="מיתר ${nm(m)}${oct(m)}">${nm(m)}<small>${oct(m)}</small></button>`).join('');
+  }
+  drawStrings();
+
+  document.querySelector('.modes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.m; lock = -1; localStorage.setItem('tuner_mode', mode); drawStrings(); hist = []; smooth = null;
+  });
+
+  // צליל ייחוס
+  let refAc = null;
+  function playRef(m) {
+    try {
+      refAc = refAc || new (window.AudioContext || window.webkitAudioContext)();
+      const t = refAc.currentTime, o = refAc.createOscillator(), o2 = refAc.createOscillator(), g = refAc.createGain();
+      o.type = 'triangle'; o.frequency.value = hzOf(m);
+      o2.type = 'sine'; o2.frequency.value = hzOf(m) * 2;
+      const g2 = refAc.createGain(); g2.gain.value = .3;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 2.2);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(refAc.destination);
+      o.start(t); o2.start(t); o.stop(t + 2.3); o2.stop(t + 2.3);
+      playing = performance.now() + 2300;
+    } catch (e) {}
+  }
+  $('strings').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = +b.dataset.i;
+    if (lock === i) { lock = -1; } else { lock = i; playRef(TUNINGS[mode][i]); }
+    hist = []; smooth = null; mark(-1);
+  });
+
+  function mark(near) {
+    document.querySelectorAll('#strings button').forEach((b, i) => {
+      b.classList.toggle('near', i === near);
+      b.classList.toggle('lock', i === lock);
+    });
+  }
+
+  // זיהוי גובה הצליל (YIN)
+  function yin(x, sr, fmin, fmax) {
+    const W = Math.floor(x.length / 2), tmin = Math.max(2, Math.floor(sr / fmax)), tmax = Math.min(W - 1, Math.ceil(sr / fmin));
+    const d = new Float32Array(tmax + 2);
+    for (let t = 1; t <= tmax + 1; t++) {
+      let s = 0;
+      for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; }
+      d[t] = s;
+    }
+    let run = 0; d[0] = 1;
+    for (let t = 1; t <= tmax + 1; t++) { run += d[t]; d[t] = run ? d[t] * t / run : 1; }
+    let tau = -1;
+    for (let t = tmin; t <= tmax; t++) {
+      if (d[t] < 0.15) { while (t + 1 <= tmax && d[t + 1] < d[t]) t++; tau = t; break; }
+    }
+    if (tau < 0) {
+      let best = 1;
+      for (let t = tmin; t <= tmax; t++) if (d[t] < best) { best = d[t]; tau = t; }
+      if (best > 0.3) return 0;
+    }
+    const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a - 2 * b + c;
+    const sh = den ? 0.5 * (a - c) / den : 0;
+    return sr / (tau + (Math.abs(sh) < 1 ? sh : 0));
+  }
+
+  function show(f) {
+    const tun = TUNINGS[mode];
+    const m = midiOf(f);
+    let i = lock;
+    if (i < 0) { let bd = 1e9; tun.forEach((t, k) => { const dd = Math.abs(m - t); if (dd < bd) { bd = dd; i = k; } }); }
+    const target = tun[i];
+    const cents = (m - target) * 100;
+    const near = Math.round(m);
+    $('note').innerHTML = `${nm(near)}<sub>${oct(near)}</sub>`; $('note').classList.remove('dim');
+    $('str').textContent = nm(target) + oct(target);
+    $('hz').textContent = f.toFixed(1) + ' Hz';
+    const shown = Math.max(-50, Math.min(50, cents));
+    $('needle').style.transform = `rotate(${shown / 50 * 60}deg)`;
+    const ok = Math.abs(cents) < 5;
+    $('dial').classList.toggle('ok', ok);
+    $('cents').textContent = (cents > 0 ? '+' : '') + Math.round(cents) + ' cents';
+    if (ok) $('say').textContent = 'מכוון ✓';
+    else if (Math.abs(cents) > 300) $('say').textContent = cents < 0 ? 'נמוך מאוד, להדק הרבה' : 'גבוה מאוד, לשחרר הרבה';
+    else $('say').textContent = cents < 0 ? 'נמוך, להדק את המיתר' : 'גבוה, לשחרר את המיתר';
+    mark(i);
+  }
+  function idle() {
+    $('note').classList.add('dim'); $('dial').classList.remove('ok');
+    $('say').textContent = 'פרוט מיתר אחד'; $('cents').innerHTML = '&nbsp;';
+    $('needle').style.transform = 'rotate(0deg)'; mark(-1);
+  }
+
+  async function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').textContent = 'הדפדפן הזה לא נותן גישה למיקרופון.'; return; }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) { $('status').textContent = 'אין גישה למיקרופון. צריך לאשר גישה למיקרופון בהגדרות האפליקציה.'; return; }
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser(); an.fftSize = 8192;
+    ac.createMediaStreamSource(stream).connect(an);
+    const raw = new Float32Array(an.fftSize), dec = Math.max(1, Math.round(ac.sampleRate / 12000)), sr = ac.sampleRate / dec;
+    const x = new Float32Array(Math.floor(raw.length / dec));
+    let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    on = true; $('go').textContent = 'עצירה'; $('status').textContent = ''; idle();
+    const iv = setInterval(() => {
+      if (performance.now() < playing) return;
+      an.getFloatTimeDomainData(raw);
+      let rms = 0;
+      for (let i = 0; i < x.length; i++) { let s = 0; for (let k = 0; k < dec; k++) s += raw[i * dec + k]; x[i] = s / dec; rms += x[i] * x[i]; }
+      rms = Math.sqrt(rms / x.length);
+      const bass = mode !== 'guitar';
+      const f = rms > 0.006 ? yin(x, sr, bass ? 27 : 70, bass ? 450 : 1000) : 0;
+      if (!f) {
+        if (!quietSince) quietSince = performance.now();
+        if (performance.now() - quietSince > 900) { idle(); hist = []; smooth = null; }
+        return;
+      }
+      quietSince = 0;
+      hist.push(f); if (hist.length > 5) hist.shift();
+      const med = hist.slice().sort((a, b) => a - b)[hist.length >> 1];
+      if (smooth && Math.abs(midiOf(med) - midiOf(smooth)) > 0.6) smooth = med;
+      else smooth = smooth ? smooth * 0.6 + med * 0.4 : med;
+      show(smooth);
+    }, 70);
+    stopFn = () => {
+      clearInterval(iv); stream.getTracks().forEach(t => t.stop()); ac.close();
+      if (wake) wake.release().catch(() => {});
+      on = false; stopFn = null; $('go').textContent = 'הפעלת הטיונר'; idle(); $('say').textContent = 'הטיונר עצור';
+    };
+  }
+  $('go').addEventListener('click', () => on ? stopFn() : start());
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stopFn) stopFn(); });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

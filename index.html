@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מזהה אקורדים</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e2452b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="אקורדים">
 <meta name="claude:search" content="כלי שמזהה את האקורדים של שיר: בוחרים קובץ שיר או מקליטים אותו בטלפון, והדף מנגן אותו ומציג בגדול את האקורד שמתנגן עכשיו, את הבא אחריו ורצועה של כל האקורדים. אפשר להזיז סולם (טרנספוז או קאפו) ולהעתיק דף אקורדים. דומה לאפליקציות זיהוי אקורדים לגיטרה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
@@ -401,6 +408,11 @@ section{margin-top:26px}
 
   const boot = d => { d = d || {}; if (typeof d.tr === 'number') st.tr = d.tr; if (typeof d.simple === 'boolean') st.simple = d.simple; refresh(); };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 </script>
 </body>

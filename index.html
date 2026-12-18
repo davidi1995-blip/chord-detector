@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Am Chord</title>
-<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <meta name="theme-color" content="#e2540f">
 <link rel="icon" href="icons/am-chord-192.png">
 <link rel="apple-touch-icon" href="icons/am-chord-apple.png">
@@ -135,12 +135,49 @@ header.top-logo .logo small{font-size:16px}
 .lsSub{font:500 18px Assistant,sans-serif;margin:0;opacity:.9;min-height:1.4em}
 .lsX{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.75);color:#fff;border-radius:999px;min-height:48px;padding:8px 28px;font:700 18px Assistant,sans-serif}
 @media (prefers-reduced-motion:reduce){.listen,.ring{animation:none}}
+/* חלון בחירת שיר */
+.psbg{position:fixed;inset:0;z-index:40;background:rgba(30,12,4,.45);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}}
+.psheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:28px 28px 0 0;padding:10px 18px max(18px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(42,22,8,.3);animation:slideUp .25s ease-out}
+@keyframes slideUp{from{transform:translateY(40%)}}
+.psgrip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.psheet h2{font-size:22px;text-align:center;margin:0 0 4px}
+.pshint{color:var(--mute);text-align:center;margin:0 0 14px;font-size:15px}
+.psapps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.psapp{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:22px;background:var(--soft);border:1px solid var(--line);color:var(--ink);text-decoration:none;font:700 18px Rubik,sans-serif}
+.psic{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.psic.sp{background:#1aa34a}.psic.yt{background:#e02020}
+.psearch{display:flex;gap:8px;margin-top:14px}
+.psearch input{flex:1;font:17px Assistant,sans-serif;min-height:50px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+.psmsg{color:var(--brand);margin:10px 0 0;font-weight:600}
+.psfile{position:relative;display:flex;justify-content:center;align-items:center;min-height:46px;margin-top:12px;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:16px}
+.psfile input{position:absolute;opacity:0;width:1px;height:1px}
+.psclose{width:100%;margin-top:6px;background:none;border:0;color:var(--mute);min-height:44px}
+.links a.listen-l{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.7)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
+<div class="psbg" id="pickSheet" hidden>
+  <div class="psheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+    <div class="psgrip" aria-hidden="true"></div>
+    <h2 id="psTitle">בחירת שיר</h2>
+    <p class="pshint">בוחרים שיר באפליקציה, לוחצים על שיתוף, ובוחרים Am Chord.</p>
+    <div class="psapps">
+      <a class="psapp" id="openSpotify" href="https://open.spotify.com/" target="_blank" rel="noopener"><span class="psic sp" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>Spotify</a>
+      <a class="psapp" id="openYoutube" href="https://www.youtube.com/" target="_blank" rel="noopener"><span class="psic yt" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>YouTube</a>
+    </div>
+    <form class="psearch" id="pickForm">
+      <input id="pickQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="או כותבים: זמר - שם השיר" aria-label="שם השיר">
+      <button class="main" type="submit">חיפוש</button>
+    </form>
+    <p class="psmsg" id="pickMsg" hidden></p>
+    <label class="psfile"><input type="file" id="file" accept="audio/*,video/*">קובץ שמור בטלפון</label>
+    <button class="psclose" id="pickClose" type="button">סגירה</button>
+  </div>
+</div>
 <div class="listen" id="listen" hidden role="dialog" aria-modal="true" aria-labelledby="lsTxt">
   <div class="orb" aria-hidden="true">
     <span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span>
@@ -200,7 +237,7 @@ header.top-logo .logo small{font-size:16px}
       <div class="bar"><i id="prog"></i></div>
     </div>
     <div class="btns">
-      <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר</label>
+      <button class="main" id="pickBtn" type="button">בחירת שיר</button>
       <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטה</label>
     </div>
     <audio id="player" controls></audio>
@@ -411,6 +448,34 @@ header.top-logo .logo small{font-size:16px}
   const SVC_DEFAULT = 'https://bitter-disk-43fe.davidi1995.workers.dev';
   const getSvc = () => { try { return localStorage.getItem(SVC) || SVC_DEFAULT; } catch (e) { return SVC_DEFAULT; } };
   let songSeq = 0;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  // פותח את האפליקציה עצמה באנדרואיד (Spotify / YouTube), ואם היא לא מותקנת את האתר
+  const appHref = (u, pkg) => isAndroid ? 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(u) + ';end' : u;
+  const SP = 'com.spotify.music', YT = 'com.google.android.youtube';
+  function listenLinks(title, artist) {
+    const q = encodeURIComponent((artist + ' ' + title).trim());
+    return `<a class="listen-l" href="${esc(appHref('https://open.spotify.com/search/' + q, SP))}" target="_blank" rel="noopener">להאזנה ב־Spotify</a>` +
+           `<a class="listen-l" href="${esc(appHref('https://www.youtube.com/results?search_query=' + q, YT))}" target="_blank" rel="noopener">להאזנה ב־YouTube</a>`;
+  }
+  // מפרק טקסט כמו "זמר - שם השיר (Official Video)" או "Song by Artist"
+  function parseSong(raw) {
+    let t = String(raw || '').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+    t = t.replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric|clip|קליפ|רשמי|מילים|hd|4k|live|remaster)[^\)\]]*[\)\]]/ig, '')
+         .replace(/\s*\|.*$/, '').replace(/\s+on Spotify$/i, '').replace(/^(listen to|check out)\s+/i, '').replace(/[“”"]/g, '').trim();
+    let m = t.match(/^(.+?)\s+-\s+song (?:and lyrics )?by\s+(.+)$/i) || t.match(/^(.+?)\s+by\s+(.+)$/i);
+    if (m) return { title: m[1].replace(/\s+-\s+(\d{4}\s+)?(remaster|live|radio edit|mono|stereo|single version|acoustic|from ).*$/i, '').trim(), artist: m[2].trim() };
+    m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    if (m) return { title: m[2].trim(), artist: m[1].trim() };
+    return { title: t, artist: '' };
+  }
+  function songFromText(raw) {
+    const p = parseSong(raw); if (!p.title) return false;
+    if (location.hash === '#chords') location.hash = '';
+    $('idBox').hidden = false; $('idStatus').textContent = '';
+    showSong(p.title, p.artist);
+    setTimeout(() => $('song').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    return true;
+  }
   function showSong(title, artist) {
     const seq = ++songSeq;
     $('songTitle').textContent = title; $('songArtist').textContent = artist;
@@ -430,6 +495,7 @@ header.top-logo .logo small{font-size:16px}
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
                     : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
       }).join('') +
+        listenLinks(title, artist) +
         (svc ? '' : '<a class="linkbtn" style="background:none;color:rgba(255,255,255,.9)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
     };
     draw(); $('song').hidden = false;
@@ -501,6 +567,44 @@ header.top-logo .logo small{font-size:16px}
       $('idStatus').textContent = er && er.message && /[\u05D0-\u05EA]/.test(er.message) ? er.message : 'הזיהוי מהקובץ נכשל. נסה שוב.';
     } finally { lsHide(); btn.disabled = false; lbl.style.pointerEvents = ''; lbl.style.opacity = ''; }
   });
+  // חלון בחירת שיר
+  function openPick(msg) {
+    $('pickMsg').textContent = msg || ''; $('pickMsg').hidden = !msg;
+    $('openSpotify').href = appHref('https://open.spotify.com/', SP);
+    $('openYoutube').href = appHref('https://www.youtube.com/', YT);
+    $('pickSheet').hidden = false;
+  }
+  const closePick = () => { $('pickSheet').hidden = true; };
+  $('pickBtn').addEventListener('click', () => openPick());
+  $('pickClose').addEventListener('click', closePick);
+  $('pickSheet').addEventListener('click', e => { if (e.target === $('pickSheet')) closePick(); });
+  $('file').addEventListener('change', closePick);
+  $('pickForm').addEventListener('submit', e => {
+    e.preventDefault(); const q = $('pickQ').value.trim(); if (!q) return;
+    closePick(); $('pickQ').value = ''; songFromText(q);
+  });
+  // שיר ששותף מ־Spotify / YouTube / כל אפליקציה אחרת
+  (async () => {
+    const sp = new URLSearchParams(location.search);
+    if (!sp.has('title') && !sp.has('text') && !sp.has('url')) return;
+    const title = sp.get('title') || '', text = sp.get('text') || '', url = sp.get('url') || '';
+    history.replaceState(null, '', location.pathname);
+    const link = ((text + ' ' + url).match(/https?:\/\/\S+/) || [''])[0];
+    const words = (title + ' ' + text).replace(/https?:\/\/\S+/g, ' ').trim();
+    if (words && songFromText(/ - | by /i.test(text) ? text : (title || text))) return;
+    // רק קישור: מבקש מ־Spotify / YouTube את שם השיר
+    let o = '';
+    try {
+      const api = /spotify\.com/.test(link) ? 'https://open.spotify.com/oembed?url=' : /youtu\.?be/.test(link) ? 'https://www.youtube.com/oembed?format=json&url=' : '';
+      if (api) {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+        const j = await (await fetch(api + encodeURIComponent(link), { signal: ctl.signal })).json(); clearTimeout(to);
+        o = (j.title || '') + (j.author_name && !/ - /.test(j.title || '') && !/spotify/i.test(j.author_name) ? ' by ' + j.author_name.replace(/\s*-\s*Topic$/i, '') : '');
+      }
+    } catch (e) {}
+    if (o && songFromText(o)) return;
+    location.hash = '#chords'; setTimeout(() => openPick('לא הצלחתי להבין את שם השיר מהשיתוף. אפשר לכתוב אותו כאן.'), 150);
+  })();
   // מסך ההאזנה: פסים סביב העיגול שזזים לפי הקול, ובזמן הזיהוי גל שמסתובב
   const LS = { bars: [], lvl: 0, peak: 0.02, raf: 0, mode: 'listen', run: 0 };
   (() => { const box = $('lsBars'), n = 36; for (let i = 0; i < n; i++) { const el = document.createElement('i'); box.appendChild(el); LS.bars.push(el); } })();

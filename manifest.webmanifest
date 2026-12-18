@@ -1,7 +1,7 @@
 {
   "name": "Am Chord",
   "short_name": "Am Chord",
-  "description": "מקשיב לשיר, מציג את האקורדים ופותח את דף האקורדים של השיר",
+  "description": "מזהה שיר ופותח את דף האקורדים שלו",
   "lang": "he",
   "dir": "rtl",
   "id": "./",
@@ -43,5 +43,14 @@
         }
       ]
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

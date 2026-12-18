@@ -110,7 +110,11 @@ header.top-logo .logo small{font-size:16px}
 .tile:active{transform:scale(.97)}
 .tile .ic{width:66px;height:66px;border-radius:20px;background:var(--logo);display:grid;place-items:center}
 .tile b{font:700 19px Rubik,sans-serif}
-.back{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--brand);font:700 18px Rubik,sans-serif;text-decoration:none}
+#chordsView .btns{grid-template-columns:repeat(3,1fr)}
+#chordsView .btns > *{padding:8px 6px}
+.vtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
+.vtop h2{margin:0;font-size:22px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--brand);font:700 18px Rubik,sans-serif;text-decoration:none}
 .foot{text-align:center;margin-top:22px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
 .foot a,.foot .linkbtn{color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
@@ -159,7 +163,7 @@ header.top-logo .logo small{font-size:16px}
 </div>
 
 <div id="chordsView" hidden>
-  <a class="back" href="#">‹ חזרה</a>
+  <div class="vtop"><h2>אקורדים בשיר</h2><a class="back" href="#">‹ חזרה</a></div>
   <div class="card">
     <div class="stage" aria-live="polite">
       <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
@@ -521,7 +525,7 @@ header.top-logo .logo small{font-size:16px}
   function route() {
     const chords = location.hash === '#chords';
     if (!chords && !$('chordsView').hidden) { stopLive(); $('player').pause(); }
-    $('chordsView').hidden = !chords; $('home').hidden = chords;
+    $('chordsView').hidden = !chords; $('home').hidden = chords; document.querySelector('header').hidden = chords;
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route); route();

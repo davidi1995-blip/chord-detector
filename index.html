@@ -408,7 +408,9 @@ header.top-logo .logo small{font-size:16px}
   }
   // קישורים לדף השיר. בלי שירות הקישורים: דף התוצאות של האתר. עם השירות: דף השיר עצמו.
   const SVC = 'links_svc';
-  const getSvc = () => { try { return localStorage.getItem(SVC) || ''; } catch (e) { return ''; } };
+  // שירות הקישורים שלך ב־Cloudflare כברירת מחדל, כדי שגם אפליקציה שהותקנה מחדש תמצא את דף השיר
+  const SVC_DEFAULT = 'https://bitter-disk-43fe.davidi1995.workers.dev';
+  const getSvc = () => { try { return localStorage.getItem(SVC) || SVC_DEFAULT; } catch (e) { return SVC_DEFAULT; } };
   let songSeq = 0;
   function showSong(title, artist) {
     const seq = ++songSeq;

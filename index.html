@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Am Chord</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <meta name="theme-color" content="#e2540f">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/am-chord-192.png">
+<link rel="apple-touch-icon" href="icons/am-chord-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Am Chord">
@@ -36,16 +36,6 @@ header{display:flex;align-items:center;gap:12px;padding:4px 2px 2px}
 header p{margin:0;color:var(--mute);font-size:15px;line-height:1.35}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:14px;box-shadow:var(--shadow)}
 .card h2 .sub{display:block;font:400 15px Assistant,sans-serif;color:var(--mute);margin-top:2px}
-/* זיהוי שיר: הכרטיס הראשי */
-.hero{background:var(--grad);color:#fff;border:0;padding:18px 16px}
-.hero h2{font-size:22px;margin-bottom:2px}
-.hero .hint,.hero .status{color:rgba(255,255,255,.88)}
-.hero button,.hero .pick{border-color:rgba(255,255,255,.85);color:#fff;background:rgba(255,255,255,.12)}
-.hero button.main{background:#fff;color:#c2410c;border-color:#fff;font-size:19px;min-height:58px}
-.hero .linkbtn{color:rgba(255,255,255,.85)}
-.hero .keyrow input{background:rgba(255,255,255,.95);color:#1c1430;border:0}
-.hero .song{background:rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;margin-top:12px}
-.hero .links a{background:#fff;color:#c2410c}
 /* תצוגת האקורד */
 .stage{background:var(--stage);color:var(--on);border-radius:18px;margin:10px 0 12px;padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"now top" "now next" "bar bar";align-items:center;column-gap:16px;row-gap:4px;position:sticky;top:8px;z-index:2;box-shadow:0 10px 28px rgba(42,22,8,.25)}
 .top{grid-area:top;display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.85;gap:10px}
@@ -92,97 +82,121 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{display:inline-flex;align-items:center;min-height:46px;padding:8px 16px;border-radius:14px;background:var(--field);color:#fff;text-decoration:none;font-weight:700}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;padding:0;font-size:15px;display:inline-flex}
-.tunercard{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)}
-.tunercard .ic{width:52px;height:52px;border-radius:16px;background:var(--grad);display:grid;place-items:center;flex:none}
-.tunercard b{font:700 19px Rubik,sans-serif;display:block}
-.tunercard span{color:var(--mute);font-size:15px}
-.tunercard .go{margin-inline-start:auto;font:700 26px Rubik,sans-serif;color:var(--brand)}
+/* מסך הבית */
+header.top-logo{justify-content:center;padding:18px 0 6px}
+header.top-logo .logo{width:96px;height:96px;border-radius:26px}
+header.top-logo .logo span{font-size:42px}
+header.top-logo .logo small{font-size:16px}
+.hero{background:var(--grad);color:#fff;border-radius:28px;padding:22px 18px 18px;margin-top:16px;box-shadow:0 14px 34px rgba(217,61,12,.32);text-align:center}
+.hero .hint,.hero .status{color:rgba(255,255,255,.92)}
+.hero .keyrow input{background:rgba(255,255,255,.95);color:#2a1608;border:0}
+.hero button.main{background:#fff;color:#c2410c;border-color:#fff}
+.bigid{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;padding:6px 0 2px;-webkit-tap-highlight-color:transparent}
+.bigid .mic{width:118px;height:118px;border-radius:50%;background:#fff;color:#e2540f;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,255,255,.18),0 10px 26px rgba(120,30,0,.3);transition:transform .1s}
+.bigid:active .mic{transform:scale(.96)}
+.bigid .lbl{font:800 26px/1.1 Rubik,sans-serif;color:#fff}
+.bigid:focus-visible .mic{outline:3px solid var(--acc);outline-offset:6px}
+.bigid[aria-busy=true] .mic{animation:pulse 1.2s ease-in-out infinite}
+.bigid:disabled{cursor:default}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 10px rgba(255,255,255,.18),0 10px 26px rgba(120,30,0,.3)}50%{box-shadow:0 0 0 22px rgba(255,255,255,.08),0 10px 26px rgba(120,30,0,.3)}}
+.filebtn{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:40px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.7);color:#fff;font:600 16px Assistant,sans-serif;cursor:pointer}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.hero .song{background:rgba(255,255,255,.16);border-radius:18px;padding:12px 14px;margin-top:14px;text-align:start}
+.hero .links a{background:#fff;color:#c2410c}
+.hero .status:empty{display:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:150px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);transition:transform .08s;-webkit-tap-highlight-color:transparent}
+.tile:active{transform:scale(.97)}
+.tile .ic{width:66px;height:66px;border-radius:20px;background:var(--logo);display:grid;place-items:center}
+.tile b{font:700 19px Rubik,sans-serif}
+.back{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--brand);font:700 18px Rubik,sans-serif;text-decoration:none}
+.foot{text-align:center;margin-top:22px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.foot a,.foot .linkbtn{color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header>
+<header class="top-logo">
   <h1 class="logo" aria-label="Am Chord"><span>Am</span><small>Chord</small></h1>
-  <p>מזהה את השיר, פותח את האקורדים שלו ומראה מה מתנגן עכשיו.</p>
 </header>
 
-<div class="card hero" id="idBox" hidden>
-  <h2>זיהוי שיר</h2>
-  <p class="hint" style="margin:0">מקשיב 12 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו. אפשר גם לבחור קובץ שיר מהטלפון או מהמחשב.</p>
-  <div id="keyArea" hidden>
-    <p class="hint">צריך פעם אחת מפתח מ־AudD. הוא נשמר רק בדפדפן הזה ולא נשלח לשום מקום חוץ מ־AudD.</p>
-    <form class="keyrow" id="keyForm">
-      <input id="auddToken" type="password" autocomplete="off" placeholder="המפתח מ־AudD" aria-label="המפתח מ־AudD">
-      <button class="main" type="submit">שמירה</button>
-    </form>
-  </div>
-  <div id="idArea" hidden>
-    <div class="btns" style="margin-top:12px"><button class="main" id="identify">זהה שיר</button><label class="pick" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac">זיהוי מקובץ</label></div>
-    <button class="linkbtn" id="keyChange" type="button">החלפת המפתח</button>
-  </div>
-  <div class="status" id="idStatus"></div>
-  <div class="song" id="song" hidden>
-    <b id="songTitle"></b><span id="songArtist"></span>
-    <div class="links" id="songLinks"></div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>האקורדים בשיר<span class="sub">בוחרים שיר או מקשיבים לו, ורואים איזה אקורד מתנגן עכשיו.</span></h2>
-  <div class="stage" aria-live="polite">
-    <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
-    <div class="now dim" id="now">—</div>
-    <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
-    <div class="bar"><i id="prog"></i></div>
-  </div>
-  <div class="btns">
-    <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר מהטלפון</label>
-    <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטת השיר עכשיו</label>
-    <button id="live" hidden>הקשבה חיה</button>
-  </div>
-  <p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
-  <audio id="player" controls></audio>
-  <div class="status" id="status"></div>
-  <div class="opts">
-    <div class="tr" role="group" aria-label="הזזת סולם">
-      <span>סולם</span>
-      <button id="down" aria-label="חצי טון למטה">−</button>
-      <output id="trv">0</output>
-      <button id="up" aria-label="חצי טון למעלה">+</button>
+<div id="home">
+  <div class="hero" id="idBox" hidden>
+    <div id="keyArea" hidden>
+      <p class="hint">להפעלת זיהוי השירים צריך פעם אחת מפתח מ־AudD.</p>
+      <form class="keyrow" id="keyForm">
+        <input id="auddToken" type="password" autocomplete="off" placeholder="המפתח מ־AudD" aria-label="המפתח מ־AudD">
+        <button class="main" type="submit">שמירה</button>
+      </form>
     </div>
-    <label class="ck"><input type="checkbox" id="simple" checked>רק מז׳ור ומינור (מדויק יותר)</label>
+    <div id="idArea" hidden>
+      <button class="bigid" id="identify" type="button">
+        <span class="mic" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
+        <span class="lbl" id="idLbl">זיהוי שיר</span>
+      </button>
+      <label class="filebtn" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>מקובץ</label>
+    </div>
+    <div class="status" id="idStatus"></div>
+    <div class="song" id="song" hidden>
+      <b id="songTitle"></b><span id="songArtist"></span>
+      <div class="links" id="songLinks"></div>
+    </div>
   </div>
-  <p class="hint">קאפו בשריג 2? לחץ פעמיים על − ותקבל את הצורות לנגינה עם הקאפו.</p>
+
+  <div class="tiles">
+    <a class="tile" href="#chords" id="toChords">
+      <span class="ic" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 3v18M10 3v18M15 3v18M20 3v18"/><path d="M3 8h19M3 13h19"/><circle cx="10" cy="10.5" r="1.6" fill="#fff"/><circle cx="15" cy="15.5" r="1.6" fill="#fff"/></svg></span>
+      <b>אקורדים בשיר</b>
+    </a>
+    <a class="tile" href="tuner.html">
+      <span class="ic" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg></span>
+      <b>טיונר</b>
+    </a>
+  </div>
 </div>
 
-<section class="card" id="stripSec" hidden>
-  <h2>כל האקורדים בשיר</h2>
-  <div class="strip" id="strip"></div>
-  <p class="hint">לחיצה על אקורד מקפיצה את השיר לשם.</p>
-</section>
+<div id="chordsView" hidden>
+  <a class="back" href="#">‹ חזרה</a>
+  <div class="card">
+    <div class="stage" aria-live="polite">
+      <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
+      <div class="now dim" id="now">—</div>
+      <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
+    <div class="btns">
+      <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר</label>
+      <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטה</label>
+      <button id="live" hidden>הקשבה חיה</button>
+    </div>
+    <audio id="player" controls></audio>
+    <div class="status" id="status"></div>
+    <div class="opts">
+      <div class="tr" role="group" aria-label="הזזת סולם">
+        <span>סולם</span>
+        <button id="down" aria-label="חצי טון למטה">−</button>
+        <output id="trv">0</output>
+        <button id="up" aria-label="חצי טון למעלה">+</button>
+      </div>
+      <label class="ck"><input type="checkbox" id="simple" checked>רק מז׳ור ומינור</label>
+    </div>
+  </div>
 
-<section class="card" id="sheetSec" hidden>
-  <div class="row"><h2>דף אקורדים</h2><button id="copy">העתקה</button></div>
-  <pre class="sheet" id="sheet" style="margin-top:10px"></pre>
-</section>
+  <section class="card" id="stripSec" hidden>
+    <h2>כל האקורדים</h2>
+    <div class="strip" id="strip"></div>
+  </section>
 
-<a class="card tunercard" href="tuner.html">
-  <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg></span>
-  <span><b>טיונר</b><span>גיטרה, בס 4 מיתרים ובס 5 מיתרים</span></span>
-  <span class="go" aria-hidden="true">‹</span>
-</a>
+  <section class="card" id="sheetSec" hidden>
+    <div class="row"><h2>דף אקורדים</h2><button id="copy">העתקה</button></div>
+    <pre class="sheet" id="sheet" style="margin-top:10px"></pre>
+  </section>
+</div>
 
-<details class="card">
-  <summary>כמה הזיהוי מדויק</summary>
-  <ul class="how">
-    <li>בשירי פופ ורוק עם גיטרה או פסנתר ברורים, רוב האקורדים יוצאים נכון. בשירים עם הרבה כלים, זמר חזק או אקורדים מורכבים יהיו טעויות.</li>
-    <li>הטעויות הנפוצות: בלבול בין אקורד לקרוב שלו (C ו־Am), ו־7 שנבלע.</li>
-    <li>קובץ מקורי נותן תוצאה טובה יותר מהקלטה מהרמקול.</li>
-  </ul>
-</details>
-<p class="hint" style="text-align:center;margin-top:18px"><a href="about.html" style="color:var(--mute)">אודות, קרדיטים ומידע משפטי</a></p>
+<p class="foot"><a href="about.html">אודות</a><button class="linkbtn" id="keyChange" type="button" hidden>החלפת מפתח AudD</button></p>
 </main>
 
 <script src="chords.js"></script>
@@ -339,7 +353,7 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
         if (r.changed) { const c = Chords.CHORDS[r.id]; liveHist.push({ root: c.root, type: c.type, t }); renderLive(); }
       }, 150);
       liveStop = () => { clearInterval(iv); stream.getTracks().forEach(x => x.stop()); ac.close(); liveOn = false; liveStop = null; $('live').textContent = 'הקשבה חיה'; $('mode').textContent = 'מוכן'; status(''); };
-    } catch (e) { status('אין גישה למיקרופון בדף הזה. אפשר להקליט עם "הקלטת השיר עכשיו".'); }
+    } catch (e) { status('אין גישה למיקרופון. אפשר להשתמש ב"הקלטה".'); }
   });
 
   // זיהוי שיר דרך AudD (רק כשיש גישה למיקרופון)
@@ -347,7 +361,7 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
   const getTok = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
   function idView() {
     const has = !!getTok();
-    $('keyArea').hidden = has; $('idArea').hidden = !has;
+    $('keyArea').hidden = has; $('idArea').hidden = !has; $('keyChange').hidden = !has;
   }
   if (!$('live').hidden) { $('idBox').hidden = false; idView(); }
   $('keyForm').addEventListener('submit', e => {
@@ -374,7 +388,7 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
     const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(4096, 1, 1), parts = [];
     sp.onaudioprocess = e => parts.push(new Float32Array(e.inputBuffer.getChannelData(0)));
     src.connect(sp); sp.connect(ac.destination);
-    for (let s = sec; s > 0; s--) { $('idStatus').textContent = `מקשיב… עוד ${s} שניות`; await new Promise(r => setTimeout(r, 1000)); }
+    await new Promise(r => setTimeout(r, sec * 1000));
     sp.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
     const rate = ac.sampleRate; ac.close();
     let n = 0; parts.forEach(p => n += p.length);
@@ -461,7 +475,7 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
     const tok = getTok(); if (!tok) { idView(); return; }
     const btn = $('identify'), lbl = $('idFileLbl'); btn.disabled = true; lbl.style.pointerEvents = 'none'; lbl.style.opacity = '.55'; $('song').hidden = true;
     try {
-      $('idStatus').textContent = 'קורא את הקובץ…';
+      $('idStatus').textContent = 'מזהה…';
       const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
       let buf;
       try { buf = await ac.decodeAudioData(await file.arrayBuffer()); }
@@ -473,35 +487,47 @@ details summary{cursor:pointer;font:700 17px Rubik,Assistant,sans-serif;min-heig
       for (let i = 0; i < starts.length; i++) {
         const clip = clipFrom(buf, starts[i], len);
         if (clip.peak < 0.001) { $('idStatus').textContent = 'הקובץ כמעט שקט, ואין מה לזהות בו.'; return; }
-        $('idStatus').textContent = i ? 'מזהה קטע נוסף מהקובץ…' : 'מזהה את השיר מהקובץ…';
         const res = await askAudd(clip, tok);
         if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
       }
-      $('idStatus').textContent = 'AudD לא מצא את השיר שבקובץ. ייתכן שהשיר לא נמצא במאגר שלו, וזה קורה יותר בשירים בעברית.';
+      $('idStatus').textContent = 'השיר שבקובץ לא זוהה.';
     } catch (er) {
       $('idStatus').textContent = er && er.message && /[\u05D0-\u05EA]/.test(er.message) ? er.message : 'הזיהוי מהקובץ נכשל. נסה שוב.';
     } finally { btn.disabled = false; lbl.style.pointerEvents = ''; lbl.style.opacity = ''; }
   });
   $('identify').addEventListener('click', async () => {
     const tok = getTok(); if (!tok) { idView(); return; }
-    const btn = $('identify'); btn.disabled = true; $('song').hidden = true;
+    const btn = $('identify'); btn.disabled = true; $('song').hidden = true; $('idStatus').textContent = '';
+    btn.setAttribute('aria-busy', 'true'); $('idLbl').textContent = 'מקשיב…';
     const wasLive = liveOn; if (wasLive) stopLive();
     try {
       // עד שני ניסיונות: אם הקטע הראשון לא זוהה, מקשיב לקטע נוסף מהשיר
       for (let attempt = 1; attempt <= 2; attempt++) {
         const clip = await recordClip(12);
-        if (clip.rms < 0.002) { $('idStatus').textContent = 'כמעט לא הגיע קול למיקרופון. הגבר את הרמקול או קרב את המחשב לרמקול, ונסה שוב.'; return; }
-        $('idStatus').textContent = attempt === 1 ? 'מזהה…' : 'מזהה שוב…';
+        if (clip.rms < 0.002) { $('idStatus').textContent = 'לא נשמע כלום. קרב את הטלפון לרמקול ונסה שוב.'; return; }
+        $('idLbl').textContent = 'מזהה…';
         let res;
         try { res = await askAudd(clip, tok); } catch (er) { $('idStatus').textContent = er.message; return; }
         if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
-        if (attempt === 1) { $('idStatus').textContent = 'לא זוהה בקטע הזה. מקשיב לקטע נוסף…'; await new Promise(r => setTimeout(r, 800)); }
+        if (attempt === 1) $('idLbl').textContent = 'מקשיב…';
       }
-      $('idStatus').textContent = 'AudD לא מצא את השיר גם בניסיון השני. ייתכן שהשיר לא נמצא במאגר שלו, וזה קורה יותר בשירים בעברית. אפשר לנסות שוב בפזמון.';
+      $('idStatus').textContent = 'השיר לא זוהה. אפשר לנסות שוב בפזמון.';
     } catch (e) {
       $('idStatus').textContent = 'אין גישה למיקרופון, או שההקלטה נכשלה.';
-    } finally { btn.disabled = false; }
+    } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); $('idLbl').textContent = 'זיהוי שיר'; }
   });
+
+  // מעבר בין מסך הבית למסך האקורדים (כפתור החזרה של הטלפון עובד)
+  function route() {
+    const chords = location.hash === '#chords';
+    if (!chords && !$('chordsView').hidden) { stopLive(); $('player').pause(); }
+    $('chordsView').hidden = !chords; $('home').hidden = chords;
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route); route();
+  let cameIn = false;
+  $('toChords').addEventListener('click', () => { cameIn = true; });
+  $('chordsView').querySelector('.back').addEventListener('click', e => { if (cameIn) { e.preventDefault(); cameIn = false; history.back(); } });
 
   const boot = d => { d = d || {}; if (typeof d.tr === 'number') st.tr = d.tr; if (typeof d.simple === 'boolean') st.simple = d.simple; refresh(); };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

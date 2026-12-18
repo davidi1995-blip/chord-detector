@@ -13,19 +13,19 @@
   "theme_color": "#e2540f",
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "icons/am-chord-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/am-chord-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/maskable-512.png",
+      "src": "icons/am-chord-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -38,7 +38,7 @@
       "url": "tuner.html",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/am-chord-192.png",
           "sizes": "192x192"
         }
       ]

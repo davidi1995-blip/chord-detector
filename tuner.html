@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>טיונר · Am Chord</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <meta name="theme-color" content="#e2540f">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/am-chord-192.png">
+<link rel="apple-touch-icon" href="icons/am-chord-apple.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;
@@ -53,7 +53,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 <main>
 <div class="topbar">
   <h1>טיונר</h1>
-  <a class="back" href="./">חזרה לאקורדים</a>
+  <a class="back" href="./">‹ חזרה</a>
 </div>
 
 <div class="modes" role="group" aria-label="כלי">
@@ -78,11 +78,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 </div>
 
 <div class="strings" id="strings"></div>
-<p class="hint">הטיונר מקשיב מיד כשנכנסים אליו ובוחר לבד את המיתר הקרוב. לחיצה על מיתר נועלת עליו ומשמיעה את הצליל שלו; לחיצה נוספת משחררת.</p>
 
 <button class="go" id="go" hidden>לחץ כאן כדי להתחיל להקשיב</button>
 <div class="status" id="status"></div>
-<p class="hint" style="text-align:center;margin-top:18px"><a href="about.html" style="color:var(--mute)">אודות, קרדיטים ומידע משפטי</a></p>
 </main>
 
 <script>

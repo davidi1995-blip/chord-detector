@@ -56,6 +56,15 @@ section{margin-top:26px}
 .status{min-height:1.5em;color:var(--mute);margin-top:10px}
 .how{color:var(--mute);font-size:15px}
 .how li{margin-bottom:4px}
+.idbox{margin-top:16px;border:2px solid var(--line);border-radius:16px;padding:14px}
+.idbox h2{margin-bottom:6px}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.keyrow input{flex:1 1 200px;font:16px Assistant,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:8px 12px;direction:ltr}
+.song{margin-top:12px}
+.song b{font:700 22px Rubik,sans-serif;display:block}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--field);color:var(--on);text-decoration:none;font-weight:600}
+.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;padding:0;font-size:15px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -80,6 +89,26 @@ section{margin-top:26px}
   <button id="live" hidden>הקשבה חיה</button>
 </div>
 <p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
+<div class="idbox" id="idBox" hidden>
+  <h2>זיהוי שיר</h2>
+  <p class="hint" style="margin:0">מקשיב 10 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו.</p>
+  <div id="keyArea" hidden>
+    <p class="hint">צריך פעם אחת מפתח מ־AudD. הוא נשמר רק בדפדפן הזה ולא נשלח לשום מקום חוץ מ־AudD.</p>
+    <form class="keyrow" id="keyForm">
+      <input id="auddToken" type="password" autocomplete="off" placeholder="המפתח מ־AudD" aria-label="המפתח מ־AudD">
+      <button class="main" type="submit">שמירה</button>
+    </form>
+  </div>
+  <div id="idArea" hidden>
+    <div class="btns" style="margin-top:10px"><button class="main" id="identify">זהה שיר</button></div>
+    <button class="linkbtn" id="keyChange" type="button">החלפת המפתח</button>
+  </div>
+  <div class="status" id="idStatus"></div>
+  <div class="song" id="song" hidden>
+    <b id="songTitle"></b><span id="songArtist"></span>
+    <div class="links" id="songLinks"></div>
+  </div>
+</div>
 <audio id="player" controls></audio>
 <div class="status" id="status"></div>
 
@@ -270,6 +299,83 @@ section{margin-top:26px}
       }, 150);
       liveStop = () => { clearInterval(iv); stream.getTracks().forEach(x => x.stop()); ac.close(); liveOn = false; liveStop = null; $('live').textContent = 'הקשבה חיה'; $('mode').textContent = 'מוכן'; status(''); };
     } catch (e) { status('אין גישה למיקרופון בדף הזה. אפשר להקליט עם "הקלטת השיר עכשיו".'); }
+  });
+
+  // זיהוי שיר דרך AudD (רק כשיש גישה למיקרופון)
+  const TK = 'audd_token';
+  const getTok = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
+  function idView() {
+    const has = !!getTok();
+    $('keyArea').hidden = has; $('idArea').hidden = !has;
+  }
+  if (!$('live').hidden) { $('idBox').hidden = false; idView(); }
+  $('keyForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('auddToken').value.trim();
+    if (!v) return;
+    try { localStorage.setItem(TK, v); } catch (er) { $('idStatus').textContent = 'הדפדפן לא מאפשר לשמור את המפתח.'; return; }
+    $('auddToken').value = ''; $('idStatus').textContent = 'המפתח נשמר.'; idView();
+  });
+  $('keyChange').addEventListener('click', () => { try { localStorage.removeItem(TK); } catch (e) {} idView(); $('idStatus').textContent = ''; });
+
+  function wav(samples, rate) {
+    const b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+    return new Blob([b], { type: 'audio/wav' });
+  }
+  async function recordClip(sec) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(4096, 1, 1), parts = [];
+    sp.onaudioprocess = e => parts.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    src.connect(sp); sp.connect(ac.destination);
+    for (let s = sec; s > 0; s--) { $('idStatus').textContent = `מקשיב… עוד ${s} שניות`; await new Promise(r => setTimeout(r, 1000)); }
+    sp.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+    const rate = ac.sampleRate; ac.close();
+    let n = 0; parts.forEach(p => n += p.length);
+    const all = new Float32Array(n); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; });
+    const out = 16000, f = rate / out, m = Math.floor(n / f), ds = new Float32Array(m), k = Math.max(1, Math.round(f));
+    for (let i = 0; i < m; i++) { const a = Math.floor(i * f); let s = 0; for (let d = 0; d < k; d++) s += all[Math.min(n - 1, a + d)]; ds[i] = s / k; }
+    return wav(ds, out);
+  }
+  function showSong(title, artist) {
+    $('songTitle').textContent = title; $('songArtist').textContent = artist;
+    const q = encodeURIComponent(title + ' ' + artist);
+    const links = [
+      ['אקורדים ב־Tab4u', 'https://www.google.com/search?q=' + q + '%20site%3Atab4u.com'],
+      ['אקורדים ב־Ultimate Guitar', 'https://www.google.com/search?q=' + q + '%20chords%20site%3Aultimate-guitar.com'],
+      ['חיפוש אקורדים כללי', 'https://www.google.com/search?q=' + q + '%20%D7%90%D7%A7%D7%95%D7%A8%D7%93%D7%99%D7%9D']
+    ];
+    $('songLinks').innerHTML = links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
+    $('song').hidden = false;
+  }
+  $('identify').addEventListener('click', async () => {
+    const tok = getTok(); if (!tok) { idView(); return; }
+    const btn = $('identify'); btn.disabled = true; $('song').hidden = true;
+    const wasLive = liveOn; if (wasLive) stopLive();
+    try {
+      const clip = await recordClip(10);
+      $('idStatus').textContent = 'מזהה…';
+      const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
+      let r;
+      try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
+      catch (e) { $('idStatus').textContent = 'הפנייה ל־AudD נחסמה בדפדפן. ייתכן ש־AudD לא מאפשר פנייה ישירה מדף אינטרנט.'; return; }
+      const j = await r.json();
+      if (j.status === 'error') {
+        const c = j.error && j.error.error_code;
+        $('idStatus').textContent = (c === 900 || c === 901 || c === 902) ? 'AudD לא קיבל את המפתח. בדוק שהעתקת אותו נכון, או שנגמרו הזיהויים בחשבון.' : 'AudD החזיר שגיאה: ' + String((j.error && j.error.error_message) || c || '');
+        return;
+      }
+      if (!j.result) { $('idStatus').textContent = 'לא זיהיתי את השיר. נסה שוב קרוב יותר לרמקול, בקטע עם שירה.'; return; }
+      $('idStatus').textContent = '';
+      showSong(String(j.result.title || ''), String(j.result.artist || ''));
+    } catch (e) {
+      $('idStatus').textContent = 'אין גישה למיקרופון, או שההקלטה נכשלה.';
+    } finally { btn.disabled = false; }
   });
 
   const boot = d => { d = d || {}; if (typeof d.tr === 'number') st.tr = d.tr; if (typeof d.simple === 'boolean') st.simple = d.simple; refresh(); };

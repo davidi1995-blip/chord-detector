@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>טיונר · A Chord</title>
+<title>טיונר · Am Chord</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e2540f">
 <link rel="icon" href="icons/icon-192.png">
@@ -73,14 +73,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     <text x="34" y="104" fill="#fff" font-size="14" font-family="Rubik" text-anchor="middle">-50</text>
     <text x="266" y="104" fill="#fff" font-size="14" font-family="Rubik" text-anchor="middle">+50</text>
   </svg>
-  <div class="say" id="say">לחץ "הפעלת הטיונר"</div>
+  <div class="say" id="say">מפעיל את המיקרופון…</div>
   <div dir="ltr" style="font:600 15px Rubik,sans-serif;opacity:.9" id="cents">&nbsp;</div>
 </div>
 
 <div class="strings" id="strings"></div>
-<p class="hint">הטיונר בוחר לבד את המיתר הקרוב. לחיצה על מיתר נועלת עליו ומשמיעה את הצליל שלו; לחיצה נוספת משחררת.</p>
+<p class="hint">הטיונר מקשיב מיד כשנכנסים אליו ובוחר לבד את המיתר הקרוב. לחיצה על מיתר נועלת עליו ומשמיעה את הצליל שלו; לחיצה נוספת משחררת.</p>
 
-<button class="go" id="go">הפעלת הטיונר</button>
+<button class="go" id="go" hidden>לחץ כאן כדי להתחיל להקשיב</button>
 <div class="status" id="status"></div>
 <p class="hint" style="text-align:center;margin-top:18px"><a href="about.html" style="color:var(--mute)">אודות, קרדיטים ומידע משפטי</a></p>
 </main>
@@ -207,21 +207,31 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     $('needle').style.transform = 'rotate(0deg)'; mark(-1);
   }
 
+  let curAc = null, starting = false;
+  function needTap(msg) { $('go').hidden = false; if (msg) $('say').textContent = msg; }
   async function start() {
+    if (on || starting) return;
+    starting = true;
+    try { await start2(); } finally { starting = false; }
+  }
+  async function start2() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').textContent = 'הדפדפן הזה לא נותן גישה למיקרופון.'; return; }
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    } catch (e) { $('status').textContent = 'אין גישה למיקרופון. צריך לאשר גישה למיקרופון בהגדרות האפליקציה.'; return; }
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { $('status').textContent = 'אין גישה למיקרופון. צריך לאשר גישה למיקרופון בהגדרות האפליקציה, ואז ללחוץ על הכפתור.'; needTap('אין גישה למיקרופון'); return; }
+    const ac = new (window.AudioContext || window.webkitAudioContext)(); curAc = ac;
     const an = ac.createAnalyser(); an.fftSize = 8192;
     ac.createMediaStreamSource(stream).connect(an);
     const raw = new Float32Array(an.fftSize), dec = Math.max(1, Math.round(ac.sampleRate / 12000)), sr = ac.sampleRate / dec;
     const x = new Float32Array(Math.floor(raw.length / dec));
     let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
-    on = true; $('go').textContent = 'עצירה'; $('status').textContent = ''; idle();
+    on = true; $('go').hidden = true; $('status').textContent = ''; idle();
+    // הדפדפן לפעמים מחכה ללחיצה אחת לפני שהוא מתחיל לעבד שמע
+    try { await ac.resume(); } catch (e) {}
+    setTimeout(() => { if (on && ac.state !== 'running') needTap('לחץ פעם אחת כדי להתחיל'); }, 400);
     const iv = setInterval(() => {
-      if (performance.now() < playing) return;
+      if (ac.state !== 'running' || performance.now() < playing) return;
       an.getFloatTimeDomainData(raw);
       let rms = 0;
       for (let i = 0; i < x.length; i++) { let s = 0; for (let k = 0; k < dec; k++) s += raw[i * dec + k]; x[i] = s / dec; rms += x[i] * x[i]; }
@@ -243,11 +253,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     stopFn = () => {
       clearInterval(iv); stream.getTracks().forEach(t => t.stop()); ac.close();
       if (wake) wake.release().catch(() => {});
-      on = false; stopFn = null; $('go').textContent = 'הפעלת הטיונר'; idle(); $('say').textContent = 'הטיונר עצור';
+      on = false; stopFn = null; curAc = null; idle();
     };
   }
-  $('go').addEventListener('click', () => on ? stopFn() : start());
-  document.addEventListener('visibilitychange', () => { if (document.hidden && stopFn) stopFn(); });
+  // לחיצה בכל מקום מפעילה את השמע אם הדפדפן עצר אותו
+  document.addEventListener('pointerdown', () => { if (curAc && curAc.state !== 'running') curAc.resume().then(() => { $('go').hidden = true; idle(); }).catch(() => {}); }, true);
+  $('go').addEventListener('click', () => { if (!on) start(); });
+  // מקשיב מיד כשנכנסים, ועוצר כשיוצאים מהטיונר
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (stopFn) stopFn(); } else start(); });
+  window.addEventListener('pagehide', () => { if (stopFn) stopFn(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) start(); });
+  start();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

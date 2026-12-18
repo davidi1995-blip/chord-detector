@@ -362,7 +362,7 @@ section{margin-top:26px}
     const seq = ++songSeq;
     $('songTitle').textContent = title; $('songArtist').textContent = artist;
     const sites = [
-      { id: 'tab4u', name: 'Tab4u', search: 'https://www.tab4u.com/resultsSimple?tab=songs&type=song&q=' + encodeURIComponent(title) },
+      { id: 'tab4u', name: 'Tab4u', search: 'https://www.tab4u.com/resultsSimple?tab=songs&type=song&q=' + encodeURIComponent(/[\u05D0-\u05EA]/.test(artist) ? (artist + ' ' + title).trim() : title) },
       { id: 'ug', name: 'Ultimate Guitar', search: 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent((artist + ' ' + title).trim()) }
     ];
     const svc = getSvc();

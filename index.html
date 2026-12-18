@@ -100,7 +100,7 @@ section{margin-top:26px}
 <p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
 <div class="idbox" id="idBox" hidden>
   <h2>זיהוי שיר</h2>
-  <p class="hint" style="margin:0">מקשיב 12 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו.</p>
+  <p class="hint" style="margin:0">מקשיב 12 שניות, אומר איזה שיר מתנגן ופותח את האקורדים שלו. אפשר גם לבחור קובץ שיר מהטלפון או מהמחשב.</p>
   <div id="keyArea" hidden>
     <p class="hint">צריך פעם אחת מפתח מ־AudD. הוא נשמר רק בדפדפן הזה ולא נשלח לשום מקום חוץ מ־AudD.</p>
     <form class="keyrow" id="keyForm">
@@ -109,7 +109,7 @@ section{margin-top:26px}
     </form>
   </div>
   <div id="idArea" hidden>
-    <div class="btns" style="margin-top:10px"><button class="main" id="identify">זהה שיר</button></div>
+    <div class="btns" style="margin-top:10px"><button class="main" id="identify">זהה שיר</button><label class="pick" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac">זיהוי מקובץ</label></div>
     <button class="linkbtn" id="keyChange" type="button">החלפת המפתח</button>
   </div>
   <div class="status" id="idStatus"></div>
@@ -396,6 +396,60 @@ section{margin-top:26px}
       if (seq === songSeq) draw();
     });
   }
+  // שולח קטע ל־AudD. מחזיר את השיר, null אם לא זוהה, או זורק הודעת שגיאה בעברית
+  async function askAudd(clip, tok) {
+    const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
+    let r;
+    try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
+    catch (e) { throw new Error('אין חיבור ל־AudD כרגע. בדוק את האינטרנט ונסה שוב.'); }
+    const j = await r.json();
+    if (j.status === 'error') {
+      const c = j.error && j.error.error_code;
+      throw new Error((c === 900 || c === 901 || c === 902) ? 'AudD לא קיבל את המפתח. בדוק שהעתקת אותו נכון, או שנגמרו הזיהויים בחשבון.' : 'AudD החזיר שגיאה: ' + String((j.error && j.error.error_message) || c || ''));
+    }
+    return j.result || null;
+  }
+  // חותך קטע מתוך קובץ שמע, ממיר ל־16kHz מונו ומגביר
+  function clipFrom(buf, startSec, lenSec) {
+    const rate = buf.sampleRate, a0 = Math.max(0, Math.floor(startSec * rate)), n = Math.min(buf.length - a0, Math.floor(lenSec * rate));
+    const ch = []; for (let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+    const out = 16000, f = rate / out, m = Math.floor(n / f), ds = new Float32Array(m), k = Math.max(1, Math.round(f));
+    for (let i = 0; i < m; i++) {
+      const a = a0 + Math.floor(i * f); let s = 0;
+      for (let d = 0; d < k; d++) { const p = Math.min(a0 + n - 1, a + d); for (const x of ch) s += x[p]; }
+      ds[i] = s / (k * ch.length);
+    }
+    let peak = 0; for (let i = 0; i < m; i++) peak = Math.max(peak, Math.abs(ds[i]));
+    if (peak > 0) { const g = Math.min(30, 0.9 / peak); for (let i = 0; i < m; i++) ds[i] *= g; }
+    const clip = wav(ds, out); clip.peak = peak; return clip;
+  }
+  $('idFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const tok = getTok(); if (!tok) { idView(); return; }
+    const btn = $('identify'), lbl = $('idFileLbl'); btn.disabled = true; lbl.style.pointerEvents = 'none'; lbl.style.opacity = '.55'; $('song').hidden = true;
+    try {
+      $('idStatus').textContent = 'קורא את הקובץ…';
+      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      let buf;
+      try { buf = await ac.decodeAudioData(await file.arrayBuffer()); }
+      catch (er) { $('idStatus').textContent = 'לא הצלחתי לקרוא את הקובץ הזה. נסה קובץ MP3, M4A או WAV.'; return; }
+      finally { ac.close && ac.close(); }
+      const dur = buf.duration, len = Math.min(15, dur);
+      // מנסה קטע מאמצע השיר (שם בדרך כלל הפזמון), ואם לא זוהה, קטע נוסף
+      const starts = dur <= 20 ? [0] : [dur * 0.3, dur * 0.6].map(x => Math.min(x, dur - len));
+      for (let i = 0; i < starts.length; i++) {
+        const clip = clipFrom(buf, starts[i], len);
+        if (clip.peak < 0.001) { $('idStatus').textContent = 'הקובץ כמעט שקט, ואין מה לזהות בו.'; return; }
+        $('idStatus').textContent = i ? 'מזהה קטע נוסף מהקובץ…' : 'מזהה את השיר מהקובץ…';
+        const res = await askAudd(clip, tok);
+        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
+      }
+      $('idStatus').textContent = 'AudD לא מצא את השיר שבקובץ. ייתכן שהשיר לא נמצא במאגר שלו, וזה קורה יותר בשירים בעברית.';
+    } catch (er) {
+      $('idStatus').textContent = er && er.message && /[\u05D0-\u05EA]/.test(er.message) ? er.message : 'הזיהוי מהקובץ נכשל. נסה שוב.';
+    } finally { btn.disabled = false; lbl.style.pointerEvents = ''; lbl.style.opacity = ''; }
+  });
   $('identify').addEventListener('click', async () => {
     const tok = getTok(); if (!tok) { idView(); return; }
     const btn = $('identify'); btn.disabled = true; $('song').hidden = true;
@@ -406,17 +460,9 @@ section{margin-top:26px}
         const clip = await recordClip(12);
         if (clip.rms < 0.002) { $('idStatus').textContent = 'כמעט לא הגיע קול למיקרופון. הגבר את הרמקול או קרב את המחשב לרמקול, ונסה שוב.'; return; }
         $('idStatus').textContent = attempt === 1 ? 'מזהה…' : 'מזהה שוב…';
-        const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
-        let r;
-        try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
-        catch (e) { $('idStatus').textContent = 'אין חיבור ל־AudD כרגע. בדוק את האינטרנט ונסה שוב.'; return; }
-        const j = await r.json();
-        if (j.status === 'error') {
-          const c = j.error && j.error.error_code;
-          $('idStatus').textContent = (c === 900 || c === 901 || c === 902) ? 'AudD לא קיבל את המפתח. בדוק שהעתקת אותו נכון, או שנגמרו הזיהויים בחשבון.' : 'AudD החזיר שגיאה: ' + String((j.error && j.error.error_message) || c || '');
-          return;
-        }
-        if (j.result) { $('idStatus').textContent = ''; showSong(String(j.result.title || ''), String(j.result.artist || '')); return; }
+        let res;
+        try { res = await askAudd(clip, tok); } catch (er) { $('idStatus').textContent = er.message; return; }
+        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
         if (attempt === 1) { $('idStatus').textContent = 'לא זוהה בקטע הזה. מקשיב לקטע נוסף…'; await new Promise(r => setTimeout(r, 800)); }
       }
       $('idStatus').textContent = 'AudD לא מצא את השיר גם בניסיון השני. ייתכן שהשיר לא נמצא במאגר שלו, וזה קורה יותר בשירים בעברית. אפשר לנסות שוב בפזמון.';

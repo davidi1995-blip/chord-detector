@@ -264,7 +264,7 @@ header.top-logo .logo small{font-size:16px}
   </section>
 </div>
 
-<p class="foot"><a href="about.html">אודות</a><button class="linkbtn" id="keyChange" type="button" hidden>החלפת מפתח AudD</button></p>
+<p class="foot"><a href="about.html">אודות</a></p>
 </main>
 
 <script src="chords.js"></script>
@@ -394,7 +394,7 @@ header.top-logo .logo small{font-size:16px}
   const getTok = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
   function idView() {
     const has = !!getTok();
-    $('keyArea').hidden = has; $('idArea').hidden = !has; $('keyChange').hidden = !has;
+    $('keyArea').hidden = has; $('idArea').hidden = !has;
   }
   if (micOk) { $('idBox').hidden = false; idView(); }
   $('keyForm').addEventListener('submit', e => {
@@ -404,7 +404,6 @@ header.top-logo .logo small{font-size:16px}
     try { localStorage.setItem(TK, v); } catch (er) { $('idStatus').textContent = 'הדפדפן לא מאפשר לשמור את המפתח.'; return; }
     $('auddToken').value = ''; $('idStatus').textContent = 'המפתח נשמר.'; idView();
   });
-  $('keyChange').addEventListener('click', () => { try { localStorage.removeItem(TK); } catch (e) {} idView(); $('idStatus').textContent = ''; });
 
   function wav(samples, rate) {
     const b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);

@@ -1,6 +1,6 @@
 # NOTICE
 
-Copyright (c) 2026 the owner of this repository. All rights reserved.
+Copyright (c) 2026 Israel Davidi (ישראל דוידי). All rights reserved.
 
 This code is published only so the site can be served. No license is granted to copy, modify or distribute it.
 

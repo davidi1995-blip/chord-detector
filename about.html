@@ -24,12 +24,16 @@ ul{padding-inline-start:20px;margin:0}
 a{color:var(--brand);font-weight:600}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.dev{margin:6px 0 0;font-size:17px}
+.kbtn{font:600 16px Assistant,sans-serif;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 16px;cursor:pointer;margin-top:6px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <div class="top"><h1>אודות</h1><a href="./">חזרה לאפליקציה</a></div>
 <p class="mute">Am Chord: זיהוי שיר, זיהוי אקורדים מהשמע וטיונר לגיטרה ולבס.</p>
+<p class="dev">פיתוח ובעלות: <b>ישראל דוידי</b> <span dir="ltr">(Israel Davidi)</span></p>
 
 <section class="card">
   <h2>מה האפליקציה עושה</h2>
@@ -45,13 +49,14 @@ a{color:var(--brand);font-weight:600}
   <ul>
     <li><b>זיהוי שיר:</b> נעשה דרך שירות AudD. בזמן הזיהוי נשלח לשרת של AudD קטע שמע קצר. המפתח לשירות נשמר רק במכשיר.</li>
     <li><b>קישורים לאקורדים:</b> אחרי הזיהוי, שם השיר והזמר נשלחים לשירות קישורים קטן כדי למצוא את דף השיר.</li>
+    <li><b>שיתוף מ־Spotify או YouTube:</b> כשמשתפים קישור בלי שם השיר, האפליקציה שואלת את Spotify או YouTube מה שם השיר שבקישור.</li>
     <li>השימוש בכל שירות חיצוני כפוף לתנאים של אותו שירות.</li>
   </ul>
 </section>
 
 <section class="card">
   <h2>הבהרה</h2>
-  <p>האפליקציה אינה קשורה ל־Tab4u, ל־Ultimate Guitar או ל־AudD, אינה פועלת מטעמם ואינה מאושרת על ידם. השמות והסימנים המסחריים שלהם שייכים לבעליהם. התוכן באתרים שאליהם יש קישור, כולל מילים ואקורדים, שייך לבעליו.</p>
+  <p>האפליקציה אינה קשורה ל־Tab4u, ל־Ultimate Guitar, ל־AudD, ל־Spotify או ל־YouTube, אינה פועלת מטעמם ואינה מאושרת על ידם. השמות והסימנים המסחריים שלהם שייכים לבעליהם. התוכן באתרים שאליהם יש קישור, כולל מילים ואקורדים, שייך לבעליו.</p>
 </section>
 
 <section class="card">
@@ -63,7 +68,24 @@ a{color:var(--brand);font-weight:600}
   </ul>
 </section>
 
-<p class="mute" style="margin-top:14px">© 2026 כל הזכויות שמורות לבעל האפליקציה.</p>
+<section class="card" id="keyCard" hidden>
+  <h2>הגדרות</h2>
+  <p class="mute">מפתח AudD לזיהוי שירים שמור במכשיר הזה.</p>
+  <button class="kbtn" id="keyChange" type="button">החלפת מפתח AudD</button>
+</section>
+
+<p class="mute" style="margin-top:14px">© 2026 ישראל דוידי. כל הזכויות שמורות.</p>
+<script>
+(function () {
+  var TK = 'audd_token', has = false;
+  try { has = !!localStorage.getItem(TK); } catch (e) {}
+  var card = document.getElementById('keyCard'); card.hidden = !has;
+  document.getElementById('keyChange').addEventListener('click', function () {
+    try { localStorage.removeItem(TK); } catch (e) {}
+    location.href = './';
+  });
+})();
+</script>
 </main>
 </body>
 </html>

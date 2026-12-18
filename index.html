@@ -19,6 +19,7 @@
   --mute:light-dark(#7a5f4d,#c1a593);--line:light-dark(#f3e2d3,#3a2718);--soft:light-dark(#fff1e4,#2a1b10);
   --brand:light-dark(#c2410c,#ffa94d);--field:light-dark(#e2540f,#f0691e);--on:#ffffff;--chip:var(--card);
   --stage:light-dark(#2a1608,#2a1a0e);--acc:#ffc21a;
+  --live:#e8265e;--livegrad:linear-gradient(135deg,#c2185b 0%,#e8265e 50%,#ff5a7a 100%);
   --grad:linear-gradient(135deg,#d93d0c 0%,#f0641a 55%,#f7871d 100%);
   --logo:linear-gradient(135deg,#f4511e 0%,#ff9800 55%,#ffc107 100%);
   --shadow:0 1px 2px rgba(42,22,8,.06),0 8px 24px rgba(42,22,8,.08)}
@@ -117,6 +118,23 @@ header.top-logo .logo small{font-size:16px}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--brand);font:700 18px Rubik,sans-serif;text-decoration:none}
 .foot{text-align:center;margin-top:22px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
 .foot a,.foot .linkbtn{color:var(--mute);font-size:14px}
+/* מצב האזנה: צבע פטל בולט */
+.bigid[aria-busy=true] .mic{background:var(--livegrad);color:#fff;animation:pulseLive 1.3s ease-in-out infinite}
+@keyframes pulseLive{0%,100%{box-shadow:0 0 0 8px rgba(255,255,255,.55),0 0 0 14px rgba(232,38,94,.45),0 10px 26px rgba(120,0,40,.35)}50%{box-shadow:0 0 0 10px rgba(255,255,255,.7),0 0 0 34px rgba(232,38,94,0),0 10px 26px rgba(120,0,40,.35)}}
+.wave{display:none;align-items:center;justify-content:center;gap:5px;height:26px}
+.bigid[aria-busy=true] .wave{display:flex}
+.wave i{width:6px;height:8px;border-radius:3px;background:#fff;animation:wave .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+@keyframes wave{0%,100%{height:8px;opacity:.7}50%{height:26px;opacity:1}}
+#live.on{background:var(--livegrad);border-color:transparent;color:#fff;font-weight:800;animation:ringLive 1.4s ease-out infinite}
+#live.on::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
+@keyframes ringLive{0%{box-shadow:0 0 0 0 rgba(232,38,94,.55)}100%{box-shadow:0 0 0 14px rgba(232,38,94,0)}}
+@keyframes blink{to{visibility:hidden}}
+.stage.live{box-shadow:0 0 0 3px var(--live),0 10px 30px rgba(232,38,94,.35)}
+.stage.live #mode{display:inline-flex;align-items:center;gap:6px;background:var(--live);color:#fff;padding:2px 12px;border-radius:999px;font-weight:700;opacity:1}
+.stage.live #mode::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
+.stage.live .top{opacity:1}
+@media (prefers-reduced-motion:reduce){.bigid[aria-busy=true] .mic,.wave i,#live.on,#live.on::before,.stage.live #mode::before{animation:none}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -139,7 +157,7 @@ header.top-logo .logo small{font-size:16px}
     <div id="idArea" hidden>
       <button class="bigid" id="identify" type="button">
         <span class="mic" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
-        <span class="lbl" id="idLbl">זיהוי שיר</span>
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="lbl" id="idLbl">זיהוי שיר</span>
       </button>
       <label class="filebtn" id="idFileLbl"><input type="file" id="idFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>מקובץ</label>
     </div>
@@ -337,11 +355,14 @@ header.top-logo .logo small{font-size:16px}
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
-      const an = ac.createAnalyser(); an.fftSize = 32768; ac.createMediaStreamSource(stream).connect(an);
+      const an = ac.createAnalyser(); an.fftSize = 32768;
+      // מסנן גבוהים לפני הדילול, כדי שמצלתיים ורעש לא יתקפלו לצלילים מזויפים
+      const lp1 = ac.createBiquadFilter(), lp2 = ac.createBiquadFilter(); lp1.type = lp2.type = 'lowpass'; lp1.frequency.value = lp2.frequency.value = 3000;
+      ac.createMediaStreamSource(stream).connect(lp1); lp1.connect(lp2); lp2.connect(an);
       const raw = new Float32Array(an.fftSize), f = ac.sampleRate / Chords.SR, need = Math.ceil(Chords.N * f) + 2;
       const win = new Float32Array(Chords.N), tr = new Chords.LiveTracker(), t0 = performance.now();
       $('player').pause(); frames = null; liveHist = []; liveOn = true;
-      $('live').textContent = 'עצירה'; $('mode').textContent = 'מקשיב'; setNow('…', true); status('מקשיב. קרב את הטלפון לרמקול.');
+      $('live').textContent = 'עצירה'; $('live').classList.add('on'); document.querySelector('#chordsView .stage').classList.add('live'); $('mode').textContent = 'מקשיב'; setNow('…', true); status('מקשיב. קרב את הטלפון לרמקול.');
       const iv = setInterval(() => {
         an.getFloatTimeDomainData(raw);
         const base = raw.length - need, k = Math.max(1, Math.round(f));
@@ -356,7 +377,7 @@ header.top-logo .logo small{font-size:16px}
         $('now').classList.remove('dim');
         if (r.changed) { const c = Chords.CHORDS[r.id]; liveHist.push({ root: c.root, type: c.type, t }); renderLive(); }
       }, 150);
-      liveStop = () => { clearInterval(iv); stream.getTracks().forEach(x => x.stop()); ac.close(); liveOn = false; liveStop = null; $('live').textContent = 'הקשבה חיה'; $('mode').textContent = 'מוכן'; status(''); };
+      liveStop = () => { clearInterval(iv); stream.getTracks().forEach(x => x.stop()); ac.close(); liveOn = false; liveStop = null; $('live').textContent = 'הקשבה חיה'; $('live').classList.remove('on'); document.querySelector('#chordsView .stage').classList.remove('live'); $('mode').textContent = 'מוכן'; status(''); };
     } catch (e) { status('אין גישה למיקרופון. אפשר להשתמש ב"הקלטה".'); }
   });
 

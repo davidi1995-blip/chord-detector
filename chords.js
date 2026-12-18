@@ -155,19 +155,66 @@
     return { scores: sc, energy: F.e };
   }
 
-  // מחליק למצב חי: ממוצע נע + השהיה לפני החלפה
-  function LiveTracker() { this.avg = null; this.cur = -1; this.cand = -1; this.cnt = 0; this.eRef = 0; }
+  // מחליק למצב חי: ממצע את הצלילים לאורך כשנייה, מזהה את סולם השיר,
+  // ומחליף אקורד רק כשהחדש יציב ומנצח בבירור
+  const KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+  const KMIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  function corr(a, b, sh) {
+    let ma = 0, mb = 0; for (let i = 0; i < 12; i++) { ma += a[i]; mb += b[i]; } ma /= 12; mb /= 12;
+    let n = 0, da = 0, db = 0;
+    for (let i = 0; i < 12; i++) { const x = a[(i + sh) % 12] - ma, y = b[i] - mb; n += x * y; da += x * x; db += y * y; }
+    return n / Math.sqrt(da * db || 1);
+  }
+  // אקורדים מהסולם: מז׳ור I ii iii IV V vi (+V7), מינור i III iv v V VI VII
+  function diatonic(key, minor) {
+    const set = new Set(), add = (iv, t) => set.add(t * 12 + (key + iv) % 12);
+    if (!minor) { add(0, 0); add(2, 1); add(4, 1); add(5, 0); add(7, 0); add(9, 1); add(7, 2); add(2, 3); add(9, 3); add(4, 3); }
+    else { add(0, 1); add(3, 0); add(5, 1); add(7, 1); add(7, 0); add(8, 0); add(10, 0); add(7, 2); add(0, 3); add(5, 3); }
+    return set;
+  }
+  function LiveTracker(o) {
+    o = o || {};
+    this.a = o.smooth != null ? o.smooth : 0.65;     // ממוצע צלילים (~0.4 שנ׳)
+    this.margin = o.margin != null ? o.margin : 0.04; // כמה החדש צריך לנצח
+    this.hold = o.hold || 2;                          // כמה פריימים ברצף (~0.3 שנ׳)
+    this.keyBonus = o.keyBonus != null ? o.keyBonus : 0.09;
+    this.ch = null; this.bass = null; this.kc = new Float64Array(12); this.kn = 0;
+    this.cur = -1; this.cand = -1; this.cnt = 0; this.eRef = 0; this.key = null;
+  }
   LiveTracker.prototype.push = function (x, simple) {
-    const r = liveScores(x, simple);
-    this.eRef = Math.max(r.energy, this.eRef * 0.995);
-    if (r.energy < this.eRef * 0.08 || r.energy < 1e-3) { this.cnt = 0; return { id: this.cur, quiet: true }; }
-    if (!this.avg) this.avg = Float64Array.from(r.scores);
-    else for (let j = 0; j < NC; j++) this.avg[j] = 0.55 * this.avg[j] + 0.45 * r.scores[j];
-    let b = 0; for (let j = 1; j < NC; j++) if (this.avg[j] > this.avg[b]) b = j;
-    if (this.cur < 0) { this.cur = b; return { id: b, changed: true }; }
-    if (b !== this.cur && this.avg[b] > this.avg[this.cur] + 0.015) {
+    const F = frameFeatures(x, 0);
+    this.eRef = Math.max(F.e, this.eRef * 0.995);
+    if (F.e < this.eRef * 0.08 || F.e < 1e-3) { this.cnt = 0; return { id: this.cur, quiet: true }; }
+    const a = this.a;
+    if (!this.ch) { this.ch = Float64Array.from(F.ch); this.bass = Float64Array.from(F.bass); }
+    else for (let i = 0; i < 12; i++) { this.ch[i] = a * this.ch[i] + (1 - a) * F.ch[i]; this.bass[i] = a * this.bass[i] + (1 - a) * F.bass[i]; }
+    // סולם: מצטבר לאורך כ־15 שניות
+    let s = 0; for (let i = 0; i < 12; i++) s += F.ch[i];
+    if (s > 0) { for (let i = 0; i < 12; i++) this.kc[i] = 0.99 * this.kc[i] + F.ch[i] / s; this.kn++; }
+    let bonus = null;
+    if (this.keyBonus && this.kn >= 20) {
+      let best = -2, bk = 0, bm = false;
+      for (let k = 0; k < 12; k++) {
+        const c1 = corr(this.kc, KMAJ, k), c2 = corr(this.kc, KMIN, k);
+        if (c1 > best) { best = c1; bk = k; bm = false; }
+        if (c2 > best) { best = c2; bk = k; bm = true; }
+      }
+      if (best > 0.6) { this.key = { root: bk, minor: bm }; bonus = diatonic(bk, bm); } else this.key = null;
+    }
+    const sc = scoreFrame({ ch: this.ch, bass: this.bass });
+    for (let j = 0; j < NC; j++) {
+      if (simple && CHORDS[j].type >= 2) sc[j] = -9;
+      else if (bonus && bonus.has(j)) sc[j] += this.keyBonus;
+    }
+    let b = 0; for (let j = 1; j < NC; j++) if (sc[j] > sc[b]) b = j;
+    if (this.cur < 0) {
       if (b === this.cand) this.cnt++; else { this.cand = b; this.cnt = 1; }
       if (this.cnt >= 2) { this.cur = b; this.cnt = 0; return { id: b, changed: true }; }
+      return { id: -1 };
+    }
+    if (b !== this.cur && sc[b] > sc[this.cur] + this.margin) {
+      if (b === this.cand) this.cnt++; else { this.cand = b; this.cnt = 1; }
+      if (this.cnt >= this.hold) { this.cur = b; this.cnt = 0; return { id: b, changed: true }; }
     } else this.cnt = 0;
     return { id: this.cur };
   };
@@ -178,6 +225,6 @@
     return NAMES[r] + TYPES[type].s;
   }
 
-  const api = { SR, N, HOP, NAMES, TYPES, CHORDS, analyze, analyzeAsync, decode, liveScores, LiveTracker, chordName };
+  const api = { SR, N, HOP, NAMES, TYPES, CHORDS, analyze, analyzeAsync, decode, liveScores, LiveTracker, chordName, frameFeatures, scoreFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Chords = api;
 })(typeof self !== 'undefined' ? self : this);

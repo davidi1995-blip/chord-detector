@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מזהה אקורדים</title>
+<meta name="claude:search" content="כלי שמזהה את האקורדים של שיר: בוחרים קובץ שיר או מקליטים אותו בטלפון, והדף מנגן אותו ומציג בגדול את האקורד שמתנגן עכשיו, את הבא אחריו ורצועה של כל האקורדים. אפשר להזיז סולם (טרנספוז או קאפו) ולהעתיק דף אקורדים. דומה לאפליקציות זיהוי אקורדים לגיטרה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fffaf6,#170d0b);--ink:light-dark(#231512,#f6ece6);--mute:light-dark(#6e5a54,#b9a69f);
+  --field:light-dark(#e2452b,#b8321d);--on:#fff6ef;--line:light-dark(#ecdcd3,#3a2622);--chip:light-dark(#fff,#241512);
+  --acc:light-dark(#ffd23f,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Rubik,Assistant,sans-serif;margin:0}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:800}
+h2{font-size:20px;font-weight:700;margin-bottom:10px}
+main{max-width:860px;margin:0 auto;padding:18px 16px 40px}
+header p{margin:6px 0 0;color:var(--mute)}
+.stage{background:var(--field);color:var(--on);border-radius:22px;margin:16px 0;padding:18px 18px 22px;min-height:46vh;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:15px;opacity:.92;gap:10px}
+.now{font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(96px,34vw,210px);line-height:.95;text-align:center;letter-spacing:-.02em;direction:ltr}
+.now.dim{opacity:.5}
+.next{text-align:center;font-size:18px}
+.next b{font-family:Rubik,sans-serif;font-size:26px;direction:ltr;display:inline-block;margin-inline-start:6px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+button,.pick{font:600 17px Assistant,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.pick.main,button.main{background:var(--ink);color:var(--bg)}
+button:focus-visible,.pick:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick{position:relative}
+audio{width:100%;margin-top:14px;display:none}
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:16px 0}
+.tr{display:flex;align-items:center;gap:8px}
+.tr button{width:44px;min-height:44px;padding:0;font-size:22px;border-radius:12px}
+.tr output{min-width:3.2em;text-align:center;font:700 18px Rubik,sans-serif;direction:ltr}
+label.ck{display:flex;align-items:center;gap:8px;cursor:pointer}
+label.ck input{width:22px;height:22px;accent-color:var(--field)}
+.hint{color:var(--mute);font-size:15px;margin:4px 0 0}
+section{margin-top:26px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity;direction:rtl}
+.chip{flex:none;scroll-snap-align:center;min-width:64px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
+.chip b{display:block;font:700 20px Rubik,sans-serif;direction:ltr}
+.chip small{color:var(--mute);font-size:13px}
+.chip.on{background:var(--field);border-color:var(--field);color:var(--on)}
+.chip.on small{color:var(--on)}
+.sheet{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:14px;font:600 19px/1.9 Rubik,sans-serif;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.row button{min-height:44px;font-size:15px}
+.status{min-height:1.5em;color:var(--mute);margin-top:10px}
+.how{color:var(--mute);font-size:15px}
+.how li{margin-bottom:4px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>מזהה אקורדים</h1>
+  <p>בחר שיר מהטלפון או הקלט אותו, והדף ינגן אותו ויראה לך איזה אקורד מתנגן עכשיו.</p>
+</header>
+
+<div class="stage" aria-live="polite">
+  <div class="top"><span id="mode">מוכן</span><span id="clock" dir="ltr">0:00</span></div>
+  <div class="now dim" id="now">—</div>
+  <div class="next" id="nextWrap" hidden>הבא:<b id="next"></b></div>
+  <div class="bar"><i id="prog"></i></div>
+</div>
+
+<div class="btns">
+  <label class="pick main"><input type="file" id="file" accept="audio/*,video/*">בחירת שיר מהטלפון</label>
+  <label class="pick"><input type="file" id="rec" accept="audio/*" capture>הקלטת השיר עכשיו</label>
+  <button id="live" hidden>הקשבה חיה</button>
+</div>
+<p class="hint" id="recHint">בהקלטה נפתח מקליט הקול של הטלפון. מקליטים 20 שניות ומעלה ליד הרמקול, שומרים, והניתוח מתחיל לבד.</p>
+<audio id="player" controls></audio>
+<div class="status" id="status"></div>
+
+<div class="opts">
+  <div class="tr" role="group" aria-label="הזזת סולם">
+    <span>סולם</span>
+    <button id="down" aria-label="חצי טון למטה">−</button>
+    <output id="trv">0</output>
+    <button id="up" aria-label="חצי טון למעלה">+</button>
+  </div>
+  <label class="ck"><input type="checkbox" id="simple" checked>רק מז׳ור ומינור (מדויק יותר)</label>
+</div>
+<p class="hint">קאפו בשריג 2? לחץ פעמיים על − ותקבל את הצורות לנגינה עם הקאפו.</p>
+
+<section id="stripSec" hidden>
+  <h2>כל האקורדים בשיר</h2>
+  <div class="strip" id="strip"></div>
+  <p class="hint">לחיצה על אקורד מקפיצה את השיר לשם.</p>
+</section>
+
+<section id="sheetSec" hidden>
+  <div class="row"><h2>דף אקורדים</h2><button id="copy">העתקה</button></div>
+  <pre class="sheet" id="sheet"></pre>
+</section>
+
+<section>
+  <h2>כמה זה מדויק</h2>
+  <ul class="how">
+    <li>בשירי פופ ורוק עם גיטרה או פסנתר ברורים, רוב האקורדים יוצאים נכון. בשירים עם הרבה כלים, זמר חזק או אקורדים מורכבים יהיו טעויות.</li>
+    <li>הטעויות הנפוצות: בלבול בין אקורד לקרוב שלו (C ו־Am), ו־7 שנבלע.</li>
+    <li>קובץ מקורי נותן תוצאה טובה יותר מהקלטה מהרמקול.</li>
+  </ul>
+</section>
+</main>
+
+<script src="chords.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const st = { tr: 0, simple: true };
+  let segs = [], frames = null, raf = 0, liveOn = false, liveStop = null, liveHist = [];
+
+  const fmt = t => { t = Math.max(0, t | 0); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const name = s => Chords.chordName(s.root, s.type, st.tr);
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // הסתרת כפתור ההקשבה החיה כשאין גישה למיקרופון
+  try {
+    const fp = document.permissionsPolicy || document.featurePolicy;
+    const ok = fp && fp.allowsFeature ? fp.allowsFeature('microphone') : window.top === window;
+    if (ok && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $('live').hidden = false;
+  } catch (e) {}
+
+  function setNow(txt, dim) { $('now').textContent = txt; $('now').classList.toggle('dim', !!dim); }
+  function status(t) { $('status').textContent = t || ''; }
+
+  // ניקוי קטעים קצרים לתצוגה
+  function tidy(raw) {
+    const out = [];
+    for (const s of raw) {
+      const d = s.end - s.start;
+      if (out.length && (d < 0.35 || (out[out.length - 1].root === s.root && out[out.length - 1].type === s.type))) { out[out.length - 1].end = s.end; continue; }
+      out.push(Object.assign({}, s));
+    }
+    return out;
+  }
+
+  function renderLists() {
+    const chords = segs.filter(s => s.root >= 0);
+    $('stripSec').hidden = $('sheetSec').hidden = !chords.length;
+    $('strip').innerHTML = segs.map((s, i) => s.root < 0 ? '' :
+      `<button class="chip" data-i="${i}"><b>${esc(name(s))}</b><small>${fmt(s.start)}</small></button>`).join('');
+    const seq = chords.map(name), lines = [];
+    for (let i = 0; i < seq.length; i += 8) lines.push(seq.slice(i, i + 8).join('   '));
+    $('sheet').textContent = lines.join('\n');
+  }
+
+  async function decodeFile(f) {
+    if (!f) return;
+    stopLive();
+    status('טוען את הקובץ…'); setNow('…', true); $('mode').textContent = 'מנתח';
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      const buf = await ac.decodeAudioData(await f.arrayBuffer());
+      ac.close && ac.close();
+      status('מכין את הצליל…');
+      const len = Math.ceil(buf.duration * Chords.SR);
+      const off = new OfflineAudioContext(1, len, Chords.SR);
+      const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+      const mono = (await off.startRendering()).getChannelData(0);
+      const res = await Chords.analyzeAsync(mono, { simple: st.simple }, p => { status('מנתח את השיר… ' + Math.round(p * 100) + '%'); $('prog').style.width = (p * 100) + '%'; });
+      frames = res.frames; segs = tidy(res.segments);
+      renderLists();
+      const pl = $('player');
+      if (pl.src) URL.revokeObjectURL(pl.src);
+      pl.src = URL.createObjectURL(f); pl.hidden = false; pl.style.display = 'block';
+      $('mode').textContent = 'מוכן לניגון'; $('prog').style.width = '0';
+      const n = segs.filter(s => s.root >= 0).length;
+      status(n ? `נמצאו ${n} החלפות אקורד ב־${fmt(buf.duration)} דקות. לחץ נגן.` : 'לא זוהו אקורדים. נסה קובץ אחר או הקלטה קרובה יותר לרמקול.');
+      show(0);
+    } catch (e) {
+      status('לא הצלחתי לקרוא את הקובץ. נסה קובץ שמע אחר (mp3, m4a, wav).'); setNow('—', true); $('mode').textContent = 'מוכן';
+    }
+  }
+
+  function segAt(t) { let lo = 0, hi = segs.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (segs[m].start <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+  let lastI = -2;
+  function show(t) {
+    $('clock').textContent = fmt(t);
+    const i = segAt(t);
+    const pl = $('player'); if (pl.duration) $('prog').style.width = (t / pl.duration * 100) + '%';
+    if (i === lastI) return; lastI = i;
+    const s = segs[i];
+    if (!s || s.root < 0) setNow('—', true); else setNow(name(s));
+    let j = i + 1; while (segs[j] && segs[j].root < 0) j++;
+    $('nextWrap').hidden = !segs[j]; if (segs[j]) $('next').textContent = name(segs[j]);
+    const prev = $('strip').querySelector('.on'); if (prev) prev.classList.remove('on');
+    const c = $('strip').querySelector(`[data-i="${i}"]`);
+    if (c) { c.classList.add('on'); c.scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+  }
+  function loop() { show($('player').currentTime); raf = requestAnimationFrame(loop); }
+  $('player').addEventListener('play', () => { cancelAnimationFrame(raf); loop(); $('mode').textContent = 'מנגן'; });
+  $('player').addEventListener('pause', () => { cancelAnimationFrame(raf); show($('player').currentTime); $('mode').textContent = 'בהשהיה'; });
+  $('player').addEventListener('seeked', () => show($('player').currentTime));
+
+  $('file').addEventListener('change', e => { decodeFile(e.target.files[0]); e.target.value = ''; });
+  $('rec').addEventListener('change', e => { decodeFile(e.target.files[0]); e.target.value = ''; });
+  $('strip').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const s = segs[+c.dataset.i]; const pl = $('player'); pl.currentTime = s.start + 0.01; lastI = -2; show(pl.currentTime);
+  });
+
+  function refresh() {
+    $('trv').textContent = st.tr > 0 ? '+' + st.tr : String(st.tr);
+    $('simple').checked = st.simple;
+    lastI = -2;
+    if (liveOn) renderLive(); else if (segs.length) { renderLists(); show($('player').currentTime || 0); }
+    window.claude?.hot?.snapshot?.(() => ({ tr: st.tr, simple: st.simple }));
+  }
+  $('up').addEventListener('click', () => { st.tr = Math.min(11, st.tr + 1); refresh(); });
+  $('down').addEventListener('click', () => { st.tr = Math.max(-11, st.tr - 1); refresh(); });
+  $('simple').addEventListener('change', e => {
+    st.simple = e.target.checked;
+    if (frames && !liveOn) { segs = tidy(Chords.decode(frames, { simple: st.simple }).segments); }
+    refresh();
+  });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('sheet').textContent); $('copy').textContent = 'הועתק'; }
+    catch (e) { $('copy').textContent = 'לא הועתק, סמן ידנית'; }
+    setTimeout(() => $('copy').textContent = 'העתקה', 2000);
+  });
+
+  // הקשבה חיה (עובד רק כשהדף פתוח מחוץ למסגרת של Claude)
+  function renderLive() {
+    const h = liveHist.slice(-40);
+    segs = h.map(x => ({ root: x.root, type: x.type, start: x.t, end: x.t }));
+    $('stripSec').hidden = $('sheetSec').hidden = !h.length;
+    $('strip').innerHTML = h.map(x => `<span class="chip"><b>${esc(Chords.chordName(x.root, x.type, st.tr))}</b><small>${fmt(x.t)}</small></span>`).join('');
+    $('sheet').textContent = h.map(x => Chords.chordName(x.root, x.type, st.tr)).join('   ');
+    const last = h[h.length - 1]; if (last) setNow(Chords.chordName(last.root, last.type, st.tr));
+    $('strip').scrollLeft = -$('strip').scrollWidth;
+  }
+  function stopLive() { if (liveStop) liveStop(); }
+  $('live').addEventListener('click', async () => {
+    if (liveOn) { stopLive(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      const an = ac.createAnalyser(); an.fftSize = 32768; ac.createMediaStreamSource(stream).connect(an);
+      const raw = new Float32Array(an.fftSize), f = ac.sampleRate / Chords.SR, need = Math.ceil(Chords.N * f) + 2;
+      const win = new Float32Array(Chords.N), tr = new Chords.LiveTracker(), t0 = performance.now();
+      $('player').pause(); frames = null; liveHist = []; liveOn = true;
+      $('live').textContent = 'עצירה'; $('mode').textContent = 'מקשיב'; setNow('…', true); status('מקשיב. קרב את הטלפון לרמקול.');
+      const iv = setInterval(() => {
+        an.getFloatTimeDomainData(raw);
+        const base = raw.length - need, k = Math.max(1, Math.round(f));
+        for (let i = 0; i < Chords.N; i++) {
+          const p = base + i * f, a = Math.floor(p); let s = 0;
+          for (let d = 0; d < k; d++) s += raw[Math.min(raw.length - 1, a + d)];
+          win[i] = s / k;
+        }
+        const r = tr.push(win, st.simple);
+        const t = (performance.now() - t0) / 1000; $('clock').textContent = fmt(t);
+        if (r.quiet) { $('now').classList.add('dim'); return; }
+        $('now').classList.remove('dim');
+        if (r.changed) { const c = Chords.CHORDS[r.id]; liveHist.push({ root: c.root, type: c.type, t }); renderLive(); }
+      }, 150);
+      liveStop = () => { clearInterval(iv); stream.getTracks().forEach(x => x.stop()); ac.close(); liveOn = false; liveStop = null; $('live').textContent = 'הקשבה חיה'; $('mode').textContent = 'מוכן'; status(''); };
+    } catch (e) { status('אין גישה למיקרופון בדף הזה. אפשר להקליט עם "הקלטת השיר עכשיו".'); }
+  });
+
+  const boot = d => { d = d || {}; if (typeof d.tr === 'number') st.tr = d.tr; if (typeof d.simple === 'boolean') st.simple = d.simple; refresh(); };
+  window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

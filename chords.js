@@ -47,12 +47,34 @@
   }
 
   // מיפוי סל תדר -> צליל (משקל משולש סביב חצי טון)
-  const binMap = [];
-  for (let k = 1; k < N / 2; k++) {
-    const f = k * SR / N, p = 12 * Math.log2(f / 440) + 69;
-    if (p < MIDI_LO - 0.5 || p > MIDI_HI + 0.5) continue;
-    const n = Math.round(p), w = Math.max(0, 1 - Math.abs(p - n) * 2.2);
-    if (w > 0) binMap.push([k, n, w]);
+  function makeBinMap(tune) {
+    const bm = [];
+    for (let k = 1; k < N / 2; k++) {
+      const f = k * SR / N, p = 12 * Math.log2(f / 440) + 69 - (tune || 0);
+      if (p < MIDI_LO - 0.5 || p > MIDI_HI + 0.5) continue;
+      const n = Math.round(p), w = Math.max(0, 1 - Math.abs(p - n) * 2.2);
+      if (w > 0) bm.push([k, n, w]);
+    }
+    return bm;
+  }
+  let binMap = makeBinMap(0);
+  // כיוון השיר: כמה הוא סוטה מ־A=440 (בחצאי טונים, בין ‎-0.5 ל־0.5), לפי שיאי הספקטרום
+  function estimateTuning(x) {
+    const total = Math.floor((x.length - N) / HOP); if (total < 4) return 0;
+    const step = Math.max(1, Math.floor(total / 200));
+    let cs = 0, sn = 0;
+    for (let t = 0; t < total; t += step) {
+      const m = mags(x, t * HOP);
+      for (let k = 3; k < N / 2 - 1; k++) {
+        const f = k * SR / N; if (f < 80 || f > 2000) continue;
+        if (m[k] > m[k - 1] && m[k] >= m[k + 1]) {
+          const a = m[k - 1], b = m[k], c = m[k + 1], d = 0.5 * (a - c) / (a - 2 * b + c || 1);
+          const p = 12 * Math.log2((k + d) * SR / N / 440) + 69, w = b * b;
+          const ang = 2 * Math.PI * (p - Math.round(p)); cs += w * Math.cos(ang); sn += w * Math.sin(ang);
+        }
+      }
+    }
+    return Math.atan2(sn, cs) / (2 * Math.PI);
   }
 
   // פריים אחד -> {chroma, bass, energy}
@@ -99,27 +121,54 @@
   }
   // גרסה שלא תוקעת את המסך: מחשבת בחלקים ומדווחת התקדמות
   async function analyzeAsync(x, opts, onProgress) {
+    opts = opts || {};
+    const tune = opts.tune === false ? 0 : estimateTuning(x); binMap = makeBinMap(tune);
     const frames = [], total = Math.max(1, Math.floor((x.length + N / 2 - N) / HOP) + 1);
     for (let off = 0; off + N <= x.length + N / 2; off += HOP) {
       frames.push(frameFeatures(x, off));
       if (frames.length % 150 === 0) { if (onProgress) onProgress(frames.length / total); await new Promise(r => setTimeout(r, 0)); }
     }
-    const res = decode(frames, opts); res.frames = frames; return res;
+    binMap = makeBinMap(0);
+    const res = decode(frames, opts); res.frames = frames; res.tune = tune; return res;
   }
-  function analyze(x, opts) { return decode(features(x), opts); }
+  function analyze(x, opts) {
+    opts = opts || {};
+    const tune = opts.tune === false ? 0 : estimateTuning(x); binMap = makeBinMap(tune);
+    const r = decode(features(x), opts); r.tune = tune; binMap = makeBinMap(0); return r;
+  }
   function decode(frames, opts) {
     opts = opts || {};
-    const simple = !!opts.simple, beta = opts.beta || 25, sw = opts.switchPenalty || 6;
+    const simple = !!opts.simple, beta = opts.beta || 25, sw = opts.switchPenalty || 15;
     if (!frames.length) return { segments: [], hop: HOP / SR };
     const es = frames.map(f => f.e).slice().sort((a, b) => a - b);
     const ref = es[Math.floor(es.length * 0.9)] || 1;
     const allowed = []; for (let j = 0; j < NC; j++) allowed.push(!simple || CHORDS[j].type < 2);
     const S = NC + 1, T = frames.length;
+    // החלקה בזמן: ממוצע הצלילים בחלון קצר סביב כל פריים (פחות רעש מתופים ומנגינה)
+    const W = opts.win != null ? opts.win : 0;
+    let fr = frames;
+    if (W > 0) fr = frames.map((f, t) => {
+      const ch = new Float64Array(12), bass = new Float64Array(12);
+      for (let d = -W; d <= W; d++) { const g = frames[Math.min(T - 1, Math.max(0, t + d))], w = 1 - Math.abs(d) / (W + 1);
+        for (let i = 0; i < 12; i++) { ch[i] += w * g.ch[i]; bass[i] += w * g.bass[i]; } }
+      return { ch, bass, e: f.e };
+    });
+    // סולם השיר מכל הקובץ: בונוס קטן לאקורדים ששייכים לו
+    const kb = opts.keyBonus != null ? opts.keyBonus : 0.08;
+    let inKey = null;
+    if (kb > 0) {
+      const kc = new Float64Array(12);
+      for (const f of frames) { let s = 0; for (let i = 0; i < 12; i++) s += f.ch[i]; if (s > 0) for (let i = 0; i < 12; i++) kc[i] += f.ch[i] / s; }
+      let best = -2, bk = 0, bm = false;
+      for (let k = 0; k < 12; k++) { const c1 = corr(kc, KMAJ, k), c2 = corr(kc, KMIN, k); if (c1 > best) { best = c1; bk = k; bm = false; } if (c2 > best) { best = c2; bk = k; bm = true; } }
+      inKey = diatonic(bk, bm);
+    }
     const back = new Int16Array(T * S);
     let prev = new Float64Array(S), cur = new Float64Array(S);
     const em = new Float64Array(S);
     for (let t = 0; t < T; t++) {
-      const sc = scoreFrame(frames[t]);
+      const sc = scoreFrame(fr[t]);
+      if (inKey) for (let j = 0; j < NC; j++) if (inKey.has(j)) sc[j] += kb;
       const loud = frames[t].e / ref;
       for (let j = 0; j < NC; j++) em[j] = allowed[j] ? beta * sc[j] : -1e9;
       em[NC] = beta * (loud < 0.06 ? 1.2 : loud < 0.15 ? 0.7 : 0.3);

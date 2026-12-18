@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אודות ומידע משפטי · מזהה אקורדים</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f25c4">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f2fb,#0e0b16);--card:light-dark(#ffffff,#1a1526);--ink:light-dark(#1c1430,#f2edfb);
+  --mute:light-dark(#655b7d,#a99fbe);--line:light-dark(#e6e0f2,#2b2440);--brand:light-dark(#5b2bd1,#a68bff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+h1{font:800 26px/1.2 Rubik,Assistant,sans-serif;margin:0 0 4px}
+h2{font:700 18px Rubik,Assistant,sans-serif;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:12px}
+p,li{margin:0 0 6px}
+ul{padding-inline-start:20px;margin:0}
+.mute{color:var(--mute);font-size:15px}
+a{color:var(--brand);font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>אודות</h1><a href="./">חזרה לאפליקציה</a></div>
+<p class="mute">מזהה אקורדים: זיהוי שיר, זיהוי אקורדים מהשמע וטיונר לגיטרה ולבס.</p>
+
+<section class="card">
+  <h2>מה האפליקציה עושה</h2>
+  <ul>
+    <li>האקורדים מחושבים אוטומטית מהשמע, בתוך המכשיר. החישוב עלול לטעות.</li>
+    <li>האפליקציה לא מציגה מילים של שירים ולא דפי אקורדים מאתרים אחרים. היא רק מקשרת אליהם.</li>
+    <li>הטיונר מחשב את גובה הצליל בתוך המכשיר, והשמע לא נשלח לשום מקום.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>שירותים חיצוניים</h2>
+  <ul>
+    <li><b>זיהוי שיר:</b> נעשה דרך שירות AudD. בזמן הזיהוי נשלח לשרת של AudD קטע שמע קצר. המפתח לשירות נשמר רק במכשיר.</li>
+    <li><b>קישורים לאקורדים:</b> אחרי הזיהוי, שם השיר והזמר נשלחים לשירות קישורים קטן כדי למצוא את דף השיר.</li>
+    <li>השימוש בכל שירות חיצוני כפוף לתנאים של אותו שירות.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>הבהרה</h2>
+  <p>האפליקציה אינה קשורה ל־Tab4u, ל־Ultimate Guitar או ל־AudD, אינה פועלת מטעמם ואינה מאושרת על ידם. השמות והסימנים המסחריים שלהם שייכים לבעליהם. התוכן באתרים שאליהם יש קישור, כולל מילים ואקורדים, שייך לבעליו.</p>
+</section>
+
+<section class="card">
+  <h2>קרדיטים</h2>
+  <ul>
+    <li><b>גופנים:</b> Rubik ו־Assistant (Assistant מבוסס על Source Sans Pro), ברישיון SIL Open Font License 1.1, שמתיר גם שימוש מסחרי. הגופנים כלולים באפליקציה עם קובצי הרישיון שלהם.</li>
+    <li><b>הסמל והאיורים:</b> נוצרו במיוחד לאפליקציה הזו.</li>
+    <li><b>הקוד:</b> נכתב במיוחד לאפליקציה, בלי ספריות קוד של צד שלישי.</li>
+  </ul>
+</section>
+
+<p class="mute" style="margin-top:14px">© 2026 כל הזכויות שמורות לבעל האפליקציה.</p>
+</main>
+</body>
+</html>

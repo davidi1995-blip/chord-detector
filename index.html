@@ -458,10 +458,18 @@ header.top-logo .logo small{font-size:16px}
   // פותח את האפליקציה עצמה באנדרואיד (Spotify / YouTube), ואם היא לא מותקנת את האתר
   const appHref = (u, pkg) => isAndroid ? 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(u) + ';end' : u;
   const SP = 'com.spotify.music', YT = 'com.google.android.youtube';
-  function listenLinks(title, artist) {
-    const q = encodeURIComponent((artist + ' ' + title).trim());
-    return `<a class="listen-l" href="${esc(appHref('https://open.spotify.com/search/' + q, SP))}" target="_blank" rel="noopener">להאזנה ב־Spotify</a>` +
-           `<a class="listen-l" href="${esc(appHref('https://www.youtube.com/results?search_query=' + q, YT))}" target="_blank" rel="noopener">להאזנה ב־YouTube</a>`;
+  // קישורי האזנה: לשיר עצמו כשידוע (Spotify מ־AudD או מהשיתוף, YouTube מהשיתוף), ואחרת חיפוש מדויק בתוך האפליקציה
+  const SP_OK = /^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+/, YT_OK = /^https:\/\/(www\.|m\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{6,}/;
+  function listenLinks(title, artist, ex) {
+    ex = ex || {};
+    const term = (artist + ' ' + title).trim(), q = encodeURIComponent(term);
+    const spWeb = 'https://open.spotify.com/search/' + q, ytWeb = 'https://m.youtube.com/results?search_query=' + q;
+    const sp = SP_OK.test(ex.sp || '') ? appHref(ex.sp.match(SP_OK)[0], SP)
+      : (isAndroid ? 'intent:search:' + q + '#Intent;scheme=spotify;package=' + SP + ';S.browser_fallback_url=' + encodeURIComponent(spWeb) + ';end' : spWeb);
+    const yt = YT_OK.test(ex.yt || '') ? appHref(ex.yt.match(YT_OK)[0], YT)
+      : (isAndroid ? 'intent:#Intent;action=android.intent.action.SEARCH;package=' + YT + ';S.query=' + q + ';S.browser_fallback_url=' + encodeURIComponent(ytWeb) + ';end' : 'https://www.youtube.com/results?search_query=' + q);
+    return `<a class="listen-l" href="${esc(sp)}" target="_blank" rel="noopener">להאזנה ב־Spotify</a>` +
+           `<a class="listen-l" href="${esc(yt)}" target="_blank" rel="noopener">להאזנה ב־YouTube</a>`;
   }
   // מפרק טקסט כמו "זמר - שם השיר (Official Video)" או "Song by Artist"
   function parseSong(raw) {
@@ -478,11 +486,12 @@ header.top-logo .logo small{font-size:16px}
     const p = parseSong(raw); if (!p.title) return false;
     if (location.hash === '#chords') location.hash = '';
     $('idBox').hidden = false; $('idStatus').textContent = '';
-    showSong(p.title, p.artist);
+    const u = (String(raw || '').match(/https:\/\/\S+/) || [''])[0];
+    showSong(p.title, p.artist, { sp: u, yt: u });
     setTimeout(() => $('song').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
     return true;
   }
-  function showSong(title, artist) {
+  function showSong(title, artist, ex) {
     const seq = ++songSeq;
     $('songTitle').textContent = title; $('songArtist').textContent = artist;
     const sites = [
@@ -501,7 +510,7 @@ header.top-logo .logo small{font-size:16px}
         return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
                     : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
       }).join('') +
-        listenLinks(title, artist) +
+        listenLinks(title, artist, ex) +
         (svc ? '' : '<a class="linkbtn" style="background:none;color:rgba(255,255,255,.9)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
     };
     draw(); $('song').hidden = false;
@@ -522,7 +531,7 @@ header.top-logo .logo small{font-size:16px}
   }
   // שולח קטע ל־AudD. מחזיר את השיר, null אם לא זוהה, או זורק הודעת שגיאה בעברית
   async function askAudd(clip, tok) {
-    const fd = new FormData(); fd.append('api_token', tok); fd.append('file', clip, 'clip.wav');
+    const fd = new FormData(); fd.append('api_token', tok); fd.append('return', 'spotify'); fd.append('file', clip, 'clip.wav');
     let r;
     try { r = await fetch('https://api.audd.io/', { method: 'POST', body: fd }); }
     catch (e) { throw new Error('אין חיבור ל־AudD כרגע. בדוק את האינטרנט ונסה שוב.'); }
@@ -566,7 +575,7 @@ header.top-logo .logo small{font-size:16px}
         const clip = clipFrom(buf, starts[i], len);
         if (clip.peak < 0.001) { $('idStatus').textContent = 'הקובץ כמעט שקט, ואין מה לזהות בו.'; return; }
         const res = await askAudd(clip, tok);
-        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
+        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || ''), { sp: String((res.spotify && res.spotify.external_urls && res.spotify.external_urls.spotify) || '') }); return; }
       }
       $('idStatus').textContent = 'השיר שבקובץ לא זוהה.';
     } catch (er) {
@@ -608,7 +617,7 @@ header.top-logo .logo small{font-size:16px}
         o = (j.title || '') + (j.author_name && !/ - /.test(j.title || '') && !/spotify/i.test(j.author_name) ? ' by ' + j.author_name.replace(/\s*-\s*Topic$/i, '') : '');
       }
     } catch (e) {}
-    if (o && songFromText(o)) return;
+    if (o && songFromText(o + ' ' + link)) return;
     location.hash = '#chords'; setTimeout(() => openPick('לא הצלחתי להבין את שם השיר מהשיתוף. אפשר לכתוב אותו כאן.'), 150);
   })();
   // מסך ההאזנה: פסים סביב העיגול שזזים לפי הקול, ובזמן הזיהוי גל שמסתובב
@@ -651,7 +660,7 @@ header.top-logo .logo small{font-size:16px}
         let res;
         try { res = await askAudd(clip, tok); } catch (er) { if (alive()) $('idStatus').textContent = er.message; return; }
         if (!alive()) return;
-        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || '')); return; }
+        if (res) { $('idStatus').textContent = ''; showSong(String(res.title || ''), String(res.artist || ''), { sp: String((res.spotify && res.spotify.external_urls && res.spotify.external_urls.spotify) || '') }); return; }
         if (attempt === 1) lsShow('listen', 'עוד רגע…', 'מקשיב לקטע נוסף');
       }
       $('idStatus').textContent = 'השיר לא זוהה. אפשר לנסות שוב בפזמון.';

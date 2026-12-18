@@ -361,8 +361,16 @@ section{margin-top:26px}
       { id: 'ug', name: 'Ultimate Guitar', search: 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent((artist + ' ' + title).trim()) }
     ];
     const svc = getSvc();
+    // באפליקציה המותקנת באנדרואיד: לפתוח את הקישור בכרום עצמו, ולא בחלון פנימי או באפליקציה של האתר
+    const inApp = /Android/i.test(navigator.userAgent) && window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+    const outHref = u => inApp ? 'intent://' + u.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end' : u;
     const draw = () => {
-      $('songLinks').innerHTML = sites.map(x => `<a href="${esc(x.url || x.search)}" target="_blank" rel="noopener">${esc((x.url ? 'אקורדים ב־' : (svc && !x.done ? 'מחפש ב־' : 'חיפוש ב־')) + x.name)}</a>`).join('') +
+      $('songLinks').innerHTML = sites.map(x => {
+        const wait = svc && !x.done;
+        const label = (x.url ? 'אקורדים ב־' : (wait ? 'מחפש ב־' : 'חיפוש ב־')) + x.name;
+        return wait ? `<a aria-disabled="true" style="opacity:.55;pointer-events:none">${esc(label)}…</a>`
+                    : `<a href="${esc(outHref(x.url || x.search))}" target="_blank" rel="noopener">${esc(label)}</a>`;
+      }).join('') +
         (svc ? '' : '<a class="linkbtn" style="background:none;color:var(--mute)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
     };
     draw(); $('song').hidden = false;

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מטרונום · Am Chord</title>
+<link rel="manifest" href="manifest.webmanifest?v=14">
+<meta name="theme-color" content="#e2540f">
+<link rel="icon" href="icons/am-chord-192.png">
+<link rel="apple-touch-icon" href="icons/am-chord-apple.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff8f1,#140c07);--card:light-dark(#ffffff,#1f140c);--ink:light-dark(#2a1608,#fbefe5);
+  --mute:light-dark(#7a5f4d,#c1a593);--line:light-dark(#f3e2d3,#3a2718);--soft:light-dark(#fff1e4,#2a1b10);
+  --brand:light-dark(#c2410c,#ffa94d);--field:light-dark(#e2540f,#f0691e);--on:#ffffff;--chip:var(--card);
+  --stage:light-dark(#2a1608,#2a1a0e);--ok:linear-gradient(135deg,#12915a,#2fc77d);--acc:#ffc21a;
+  --grad:linear-gradient(135deg,#d93d0c 0%,#f0641a 55%,#f7871d 100%);
+  --logo:linear-gradient(135deg,#f4511e 0%,#ff9800 55%,#ffc107 100%);
+  --shadow:0 1px 2px rgba(42,22,8,.06),0 8px 24px rgba(42,22,8,.08)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(26px,6vw,36px)/1.05 Rubik,Assistant,sans-serif;margin:0}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{color:var(--field);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:14px;background:var(--soft)}
+button{font:600 17px Assistant,sans-serif;min-height:48px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:6px 10px;transition:transform .08s}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dial{background:var(--grad);color:#fff;border-radius:28px;padding:18px 16px 20px;text-align:center;margin-top:16px;box-shadow:0 14px 34px rgba(217,61,12,.3)}
+.bpm{font:800 clamp(84px,26vw,120px)/1 Rubik,sans-serif;letter-spacing:-.02em;direction:ltr}
+.bpm small{display:block;font:600 16px Assistant,sans-serif;opacity:.9;letter-spacing:0;margin-top:4px}
+.dots{display:flex;justify-content:center;gap:12px;margin:16px 0 4px;direction:ltr}
+.dots i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.28);transition:transform .06s,background .06s}
+.dots i.first{border:2px solid rgba(255,255,255,.8)}
+.dots i.hit{background:#fff;transform:scale(1.25)}
+.dots i.first.hit{background:var(--acc)}
+.adj{display:flex;align-items:center;gap:12px;margin-top:16px}
+.adj button{flex:none;width:58px;height:58px;border-radius:50%;font:700 26px Rubik,sans-serif;color:var(--brand);background:var(--card);box-shadow:var(--shadow)}
+.adj input{flex:1;accent-color:var(--field);height:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 16px;margin-top:16px;box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}
+.row + .row{border-top:1px solid var(--line)}
+.lbl{font:700 17px Rubik,Assistant,sans-serif}
+.seg{display:flex;gap:6px;direction:ltr}
+.seg button{min-height:42px;min-width:44px;border-radius:999px;font:700 16px Rubik,sans-serif;background:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--grad);border-color:transparent;color:#fff}
+.tap{border-radius:999px;background:var(--soft);padding:6px 20px}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:18px;min-height:64px;border-radius:999px;border:0;background:var(--grad);color:#fff;font:800 22px Rubik,sans-serif;box-shadow:0 12px 28px rgba(217,61,12,.3)}
+.go.on{background:linear-gradient(135deg,#c2185b,#e8265e)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="topbar">
+  <h1>מטרונום</h1>
+  <a class="back" href="./">‹ חזרה</a>
+</div>
+
+<div class="dial">
+  <div class="bpm"><span id="bpm">90</span><small>פעימות בדקה</small></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+</div>
+
+<div class="adj">
+  <button type="button" id="minus" aria-label="לאט יותר">−</button>
+  <input type="range" id="slider" min="40" max="220" value="90" aria-label="מהירות">
+  <button type="button" id="plus" aria-label="מהר יותר">+</button>
+</div>
+
+<button class="go" type="button" id="go"><svg id="goIc" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="goLbl">התחלה</span></button>
+
+<div class="card">
+  <div class="row">
+    <span class="lbl">פעימות בתיבה</span>
+    <div class="seg" id="beats" role="group" aria-label="פעימות בתיבה"><button type="button" data-b="2">2</button><button type="button" data-b="3">3</button><button type="button" data-b="4" aria-pressed="true">4</button><button type="button" data-b="6">6</button></div>
+  </div>
+  <div class="row">
+    <span class="lbl">הקשה לקביעת קצב</span>
+    <button class="tap" type="button" id="tap">הקש כאן</button>
+  </div>
+</div>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const st = { bpm: 90, beats: 4 };
+  try { const s = JSON.parse(localStorage.getItem('metro') || '{}'); if (s.bpm >= 40 && s.bpm <= 220) st.bpm = s.bpm; if ([2, 3, 4, 6].includes(s.beats)) st.beats = s.beats; } catch (e) {}
+  let ac = null, on = false, next = 0, beat = 0, timer = 0, lock = null;
+  const save = () => { try { localStorage.setItem('metro', JSON.stringify(st)); } catch (e) {} };
+
+  function drawDots() { $('dots').innerHTML = Array.from({ length: st.beats }, (_, i) => `<i class="${i ? '' : 'first'}"></i>`).join(''); }
+  function setBpm(v) {
+    st.bpm = Math.max(40, Math.min(220, Math.round(v)));
+    $('bpm').textContent = st.bpm; $('slider').value = st.bpm; save();
+  }
+  function setBeats(b) {
+    st.beats = b; beat = 0; save(); drawDots();
+    $('beats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.b === b)));
+  }
+  function click(t, first) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = first ? 1600 : 1000;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(first ? 0.9 : 0.55, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.08);
+  }
+  function flash(i, t) {
+    setTimeout(() => {
+      if (!on) return;
+      const d = $('dots').children; for (const x of d) x.classList.remove('hit');
+      if (d[i]) d[i].classList.add('hit');
+      setTimeout(() => d[i] && d[i].classList.remove('hit'), 110);
+    }, Math.max(0, (t - ac.currentTime) * 1000));
+  }
+  function tick() {
+    while (next < ac.currentTime + 0.12) {
+      const i = beat % st.beats; click(next, i === 0); flash(i, next);
+      next += 60 / st.bpm; beat = (i + 1) % st.beats;
+    }
+  }
+  async function start() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!ac) ac = new AC(); if (ac.state === 'suspended') await ac.resume();
+    on = true; beat = 0; next = ac.currentTime + 0.06; tick(); timer = setInterval(tick, 25);
+    $('go').classList.add('on'); $('goLbl').textContent = 'עצירה'; $('goIc').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+    try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  function stop() {
+    on = false; clearInterval(timer);
+    $('go').classList.remove('on'); $('goLbl').textContent = 'התחלה'; $('goIc').innerHTML = '<path d="M8 5v14l11-7z"/>';
+    for (const x of $('dots').children) x.classList.remove('hit');
+    try { lock && lock.release(); } catch (e) {} lock = null;
+  }
+  $('go').addEventListener('click', () => on ? stop() : start());
+  $('minus').addEventListener('click', () => setBpm(st.bpm - 1));
+  $('plus').addEventListener('click', () => setBpm(st.bpm + 1));
+  $('slider').addEventListener('input', e => setBpm(+e.target.value));
+  $('beats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setBeats(+b.dataset.b); });
+  let taps = [];
+  $('tap').addEventListener('click', () => {
+    const t = performance.now(); taps = taps.filter(x => t - x < 2500); taps.push(t);
+    if (taps.length >= 2) { const d = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); setBpm(60000 / d); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && on) stop(); });
+  setBpm(st.bpm); setBeats(st.beats);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>

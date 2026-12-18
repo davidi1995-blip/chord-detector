@@ -27,7 +27,7 @@ function tab4uPick(html, title, artist) {
   const re = /tabs\/songs\/(\d+)_([^"'\s<>]+?)\.html/g;
   let m;
   while ((m = re.exec(html))) {
-    const path = 'tabs/songs/' + m[1] + '_' + m[2] + '.html';
+    const path = 'tabs/songs/' + m[1] + '_' + m[2].replace(/[^\x00-\x7F]+/g, encodeURIComponent) + '.html';
     if (seen.has(path)) continue; seen.add(path);
     let raw = m[2]; try { raw = decodeURIComponent(raw); } catch (e) {}
     raw = raw.replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -80,15 +80,36 @@ async function getHtml(url) {
   return r.ok ? txt : '';
 }
 
-// גיבוי: חיפוש ב־DuckDuckGo (גרסת HTML) כשהאתר עצמו לא עונה לשירות
-async function ddgUrls(q) {
-  const html = await getHtml('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q));
+// גיבוי: מנועי חיפוש, כשהאתר עצמו לא עונה לשירות (Tab4u מחזיר לשירות דף ריק)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function linksFrom(html) {
   const out = [];
-  const re = /uddg=([^&"']+)/g; let m;
+  let m;
+  const re = /uddg=([^&"']+)/g;                                   // DuckDuckGo
   while ((m = re.exec(html))) { try { out.push(decodeURIComponent(m[1])); } catch (e) {} }
-  const re2 = /href="(https:\/\/(?:www\.tab4u\.com|tabs\.ultimate-guitar\.com)\/[^"]+)"/g;
-  while ((m = re2.exec(html))) out.push(m[1].replace(/&amp;/g, '&'));
+  const reB = /bing\.com\/ck\/a\?[^"']*?[?&;]u=a1([A-Za-z0-9_-]+)/g;   // Bing (קישור עטוף)
+  while ((m = reB.exec(html))) {
+    try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      out.push(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); } catch (e) {}
+  }
+  const re2 = /(https?:)?\/\/(www\.tab4u\.com\/tabs\/songs\/[^"'\s<>&]+|tabs\.ultimate-guitar\.com\/tab\/[^"'\s<>&]+)/g;  // קישור ישיר
+  while ((m = re2.exec(html))) out.push('https://' + m[2]);
   return out;
+}
+async function viaSearch(q, pick) {
+  const engines = [
+    'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q),
+    'https://lite.duckduckgo.com/lite/?q=' + encodeURIComponent(q),
+    'https://www.bing.com/search?setlang=he&q=' + encodeURIComponent(q)
+  ];
+  for (const u of engines) {
+    for (let tryN = 0; tryN < 2; tryN++) {
+      const html = await getHtml(u);
+      if (html) { const hit = pick(linksFrom(html)); if (hit) return hit; break; }
+      await sleep(400);
+    }
+  }
+  return null;
 }
 function ugPickUrls(urls, title, artist) {
   const t = norm(title), a = norm(artist);
@@ -106,15 +127,16 @@ async function find(site, title, artist) {
     const search = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(q);
     let url = null;
     try { url = ugPick(await getHtml(search), title, artist); } catch (e) {}
-    if (!url) try { url = ugPickUrls(await ddgUrls('site:tabs.ultimate-guitar.com ' + q + ' chords'), title, artist); } catch (e) {}
+    if (!url) try { url = await viaSearch('site:tabs.ultimate-guitar.com ' + q + ' chords', l => ugPickUrls(l, title, artist)); } catch (e) {}
     return { url: url || search, direct: !!url };
   }
   const base = 'https://www.tab4u.com/resultsSimple?tab=songs&type=song&q=';
   const search = base + encodeURIComponent(title);
   let url = null;
-  try { url = tab4uPick(await getHtml(search), title, artist); } catch (e) {}
-  if (!url && artist) try { url = tab4uPick(await getHtml(base + encodeURIComponent(artist + ' ' + title)), title, artist); } catch (e) {}
-  if (!url) try { url = tab4uPick((await ddgUrls('site:tab4u.com ' + title + ' ' + artist)).join('\n'), title, artist); } catch (e) {}
+  let first = '';
+  try { first = await getHtml(search); url = tab4uPick(first, title, artist); } catch (e) {}
+  if (!url && artist && first) try { url = tab4uPick(await getHtml(base + encodeURIComponent(artist + ' ' + title)), title, artist); } catch (e) {}
+  if (!url) try { url = await viaSearch('site:tab4u.com ' + title + ' ' + artist, l => tab4uPick(l.join('\n'), title, artist)); } catch (e) {}
   return { url: url || search, direct: !!url };
 }
 
@@ -124,7 +146,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const p = new URL(request.url).searchParams;
     const title = (p.get('title') || '').slice(0, 200), artist = (p.get('artist') || '').slice(0, 200);
-    if (!title) return new Response(JSON.stringify({ ok: true, service: 'chord-links', version: 2 }), { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+    if (!title) return new Response(JSON.stringify({ ok: true, service: 'chord-links', version: 3 }), { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
     if (p.get('debug') === '1') LOG = []; else LOG = null;
     const out = await find(p.get('site') === 'ug' ? 'ug' : 'tab4u', title, artist);
     if (LOG) out.debug = LOG;

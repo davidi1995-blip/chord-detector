@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הגדרת קישורים ישירים</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#2a1a16,#f5e9e3);--mute:light-dark(#7a6259,#b9a39a);--line:light-dark(#ecdcd3,#3a2622);--field:light-dark(#e2452b,#b8321d);--on:#fff6ef;--bg:light-dark(#fffaf6,#170d0b)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,Rubik,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+h1{font:700 26px Rubik,sans-serif;margin:6px 0 4px}
+ol{padding-inline-start:22px}li{margin:10px 0}
+.box{border:2px solid var(--line);border-radius:16px;padding:14px;margin:16px 0}
+button{min-height:46px;padding:8px 16px;border-radius:12px;border:0;background:var(--field);color:var(--on);font:600 17px inherit;cursor:pointer}
+button.sec{background:none;border:2px solid var(--line);color:var(--ink)}
+input{width:100%;box-sizing:border-box;min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:16px inherit;direction:ltr;text-align:left}
+textarea{width:100%;box-sizing:border-box;height:120px;font:12px ui-monospace,monospace;direction:ltr;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.st{margin-top:8px;font-weight:600}
+a{color:inherit}
+b.k{background:var(--line);padding:0 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="./">חזרה למזהה האקורדים</a>
+<h1>קישור ישיר לדף השיר</h1>
+<p>כדי שאחרי זיהוי השיר ייפתח ישר דף האקורדים ב־Tab4u וב־Ultimate Guitar, צריך שירות קטן וחינמי ב־Cloudflare. עושים את זה פעם אחת.</p>
+
+<div class="box">
+<b>שלב 1: העתקת הקוד</b>
+<div class="row"><button id="copy">העתקת קוד השירות</button></div>
+<div class="st" id="copySt"></div>
+<details><summary>להעתקה ידנית</summary><textarea id="code" readonly></textarea></details>
+</div>
+
+<div class="box">
+<b>שלב 2: ב־Cloudflare</b>
+<ol>
+<li>נכנסים ל־dash.cloudflare.com ונרשמים עם מייל וסיסמה (חינם). מאשרים את המייל שמגיע.</li>
+<li>בתפריט בצד: <b class="k">Workers &amp; Pages</b> (לפעמים תחת Compute).</li>
+<li>לוחצים <b class="k">Create</b>, ואז <b class="k">Start with Hello World</b>.</li>
+<li>בשם כותבים <b class="k">chord-links</b> ולוחצים <b class="k">Deploy</b>. אם מבקשים לבחור שם משנה ל־workers.dev, בוחרים כל שם.</li>
+<li>לוחצים <b class="k">Edit code</b>. מוחקים את כל הקוד שבחלון, מדביקים את הקוד שהעתקתם בשלב 1, ולוחצים <b class="k">Deploy</b>.</li>
+<li>מעתיקים את הכתובת של השירות. היא מסתיימת ב־<b class="k">workers.dev</b>.</li>
+</ol>
+</div>
+
+<div class="box">
+<b>שלב 3: הדבקת הכתובת כאן</b>
+<input id="svc" placeholder="https://chord-links.שם.workers.dev" inputmode="url" autocomplete="off">
+<div class="row"><button id="save">שמירה ובדיקה</button><button class="sec" id="clear">מחיקת הכתובת</button></div>
+<div class="st" id="st"></div>
+<div id="res"></div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id), K = 'links_svc';
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let code = '';
+fetch('worker.js').then(r => r.text()).then(t => { code = t; $('code').value = t; }).catch(() => {});
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(code); $('copySt').textContent = 'הקוד הועתק. עכשיו אפשר להדביק אותו ב־Cloudflare.'; }
+  catch (e) { $('copySt').textContent = 'ההעתקה לא עבדה. פתחו את "להעתקה ידנית" והעתיקו משם.'; }
+};
+try { $('svc').value = localStorage.getItem(K) || ''; } catch (e) {}
+$('clear').onclick = () => { try { localStorage.removeItem(K); } catch (e) {} $('svc').value = ''; $('st').textContent = 'הכתובת נמחקה.'; $('res').innerHTML = ''; };
+const tests = [['tab4u', 'ירושלים של זהב', 'נעמי שמר'], ['tab4u', 'Wonderwall', 'Oasis'], ['ug', 'Wonderwall', 'Oasis']];
+$('save').onclick = async () => {
+  let v = $('svc').value.trim().replace(/\/+$/, '');
+  if (v && !/^https?:\/\//.test(v)) v = 'https://' + v;
+  if (!/^https:\/\/[^\/\s?#]+$/.test(v)) { $('st').textContent = 'הכתובת לא נראית נכונה. היא צריכה להיראות כמו https://chord-links.שם.workers.dev'; return; }
+  $('svc').value = v; $('st').textContent = 'בודק…'; $('res').innerHTML = '';
+  try { const r = await fetch(v + '/'); const j = await r.json(); if (!j || j.service !== 'chord-links') throw 0; }
+  catch (e) { $('st').textContent = 'השירות לא ענה כמו שצריך. בדקו שהדבקתם את הקוד ולחצתם Deploy, ושהכתובת נכונה.'; return; }
+  try { localStorage.setItem(K, v); } catch (e) { $('st').textContent = 'הדפדפן לא מאפשר לשמור את הכתובת.'; return; }
+  $('st').textContent = 'השירות עובד והכתובת נשמרה. בדיקה על שלושה שירים:';
+  for (const [site, t, a] of tests) {
+    let line;
+    try {
+      const j = await (await fetch(v + '/?site=' + site + '&title=' + encodeURIComponent(t) + '&artist=' + encodeURIComponent(a))).json();
+      line = (j.direct ? '✓ נמצא דף השיר: ' : '✗ נפתח רק חיפוש: ') + `<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(t)} (${site === 'ug' ? 'Ultimate Guitar' : 'Tab4u'})</a>`;
+    } catch (e) { line = '✗ ' + esc(t) + ': לא התקבלה תשובה'; }
+    $('res').insertAdjacentHTML('beforeend', '<p>' + line + '</p>');
+  }
+};
+</script>
+</body>
+</html>

@@ -342,19 +342,37 @@ section{margin-top:26px}
     for (let i = 0; i < m; i++) { const a = Math.floor(i * f); let s = 0; for (let d = 0; d < k; d++) s += all[Math.min(n - 1, a + d)]; ds[i] = s / k; }
     return wav(ds, out);
   }
+  // קישורים לדף השיר. בלי שירות הקישורים: דף התוצאות של האתר. עם השירות: דף השיר עצמו.
+  const SVC = 'links_svc';
+  const getSvc = () => { try { return localStorage.getItem(SVC) || ''; } catch (e) { return ''; } };
+  let songSeq = 0;
   function showSong(title, artist) {
+    const seq = ++songSeq;
     $('songTitle').textContent = title; $('songArtist').textContent = artist;
-    const tq = title + ' ' + artist;
-    // DuckDuckGo עם "\" בתחילת החיפוש עובר ישר לתוצאה הראשונה, כלומר לדף השיר עצמו
-    const ducky = q => 'https://duckduckgo.com/?q=' + encodeURIComponent('\\ ' + q);
-    const links = [
-      ['אקורדים ב־Tab4u', ducky('site:tab4u.com ' + tq)],
-      ['אקורדים ב־Ultimate Guitar', ducky('site:ultimate-guitar.com ' + tq + ' chords')]
+    const sites = [
+      { id: 'tab4u', name: 'Tab4u', search: 'https://www.tab4u.com/resultsSimple?tab=songs&type=song&q=' + encodeURIComponent(title) },
+      { id: 'ug', name: 'Ultimate Guitar', search: 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent((artist + ' ' + title).trim()) }
     ];
-    const more = 'https://www.google.com/search?q=' + encodeURIComponent(tq + ' אקורדים');
-    $('songLinks').innerHTML = links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('') +
-      `<a class="linkbtn" style="background:none;color:var(--mute)" href="${esc(more)}" target="_blank" rel="noopener">לא השיר הנכון? חיפוש כללי</a>`;
-    $('song').hidden = false;
+    const svc = getSvc();
+    const draw = () => {
+      $('songLinks').innerHTML = sites.map(x => `<a href="${esc(x.url || x.search)}" target="_blank" rel="noopener">${esc((x.url ? 'אקורדים ב־' : (svc && !x.done ? 'מחפש ב־' : 'חיפוש ב־')) + x.name)}</a>`).join('') +
+        (svc ? '' : '<a class="linkbtn" style="background:none;color:var(--mute)" href="setup.html">לפתוח ישר את דף השיר: הגדרה</a>');
+    };
+    draw(); $('song').hidden = false;
+    if (!svc) return;
+    sites.forEach(async x => {
+      try {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+        const r = await fetch(svc.replace(/\/+$/, '') + '/?site=' + x.id + '&title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist), { signal: ctl.signal });
+        clearTimeout(to);
+        const j = await r.json();
+        const ok = j && j.direct && typeof j.url === 'string' &&
+          (x.id === 'tab4u' ? /^https:\/\/www\.tab4u\.com\/tabs\/songs\//.test(j.url) : /^https:\/\/tabs\.ultimate-guitar\.com\//.test(j.url));
+        if (ok) x.url = j.url;
+      } catch (e) {}
+      x.done = true;
+      if (seq === songSeq) draw();
+    });
   }
   $('identify').addEventListener('click', async () => {
     const tok = getTok(); if (!tok) { idView(); return; }
